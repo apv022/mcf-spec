@@ -1,0 +1,6 @@
+mcf: "1.0"
+id: duplicate-option
+title: "Duplicate option"
+language: en
+chapters:
+  - source: chapters/test
