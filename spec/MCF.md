@@ -11,8 +11,8 @@ The key words **MUST**, **MUST NOT**, **REQUIRED**, **SHALL**, **SHALL NOT**,
 **SHOULD**, **SHOULD NOT**, **RECOMMENDED**, **NOT RECOMMENDED**, **MAY**, and
 **OPTIONAL** in this document indicate requirement levels.
 
-MCF 1.1 is the current specification on this branch. Historical specifications
-are preserved by their corresponding Git branches, tags, and releases.
+MCF 1.1 is the current specification. The normative MCF 1.0 text, schemas, and
+compatibility fixtures are retained in versioned repository paths.
 
 ## 1. Design goals
 
@@ -32,6 +32,16 @@ An MCF 1.1 package declares:
 ```yaml
 mcf: "1.1"
 ```
+
+A conforming MCF 1.1 implementation MUST also read and validate packages
+declaring `mcf: "1.0"` according to the MCF 1.0 specification and schemas. It
+MUST NOT apply 1.1-only required fields or reinterpret 1.0 source using
+conflicting 1.1 rules. Diagnostics SHOULD use the current error-code catalog
+where an equivalent code exists.
+
+A writer MAY preserve or emit MCF 1.0 only when explicitly requested. It MUST
+NOT silently change a package's declared version. Migrating source from 1.0 to
+1.1 is a deliberate writer operation whose result MUST validate as 1.1.
 
 MCF version strings are exact. A reader that does not support a declared version
 MUST report `MCF_VERSION_UNSUPPORTED`; it MUST NOT guess that a different version
@@ -164,6 +174,7 @@ Package paths:
 
 - use forward slashes;
 - are relative, never absolute;
+- MUST NOT begin with a Windows drive prefix such as `C:/`;
 - MUST NOT contain an empty segment, `.` segment, or `..` segment;
 - MUST NOT contain a backslash or NUL;
 - are resolved case-sensitively; and
@@ -175,9 +186,10 @@ allowed only where the relevant field permits them.
 ### 5.3 Package references
 
 A relationship or dependency may identify a package by `id`, optional `version`,
-and optional `href`. An `href` may be a relative archive path or an `https` URL.
-Network resolution is not required for source validation unless explicitly
-requested by the user.
+and optional `href`. An `href` may be a safe package-relative archive path
+satisfying Section 5.2 or an absolute `https` URL. Other URI schemes and
+arbitrary non-path strings are invalid. Network resolution is not required for
+source validation unless explicitly requested by the user.
 
 ## 6. Common metadata
 
@@ -235,7 +247,7 @@ relationships:
     package: org.example.calculus-i
     version: "1.1.0"
     language: en-CA
-    href: ../calculus-i-en.mcf.zip
+    href: dependencies/calculus-i-en.mcf.zip
 ```
 
 Core relationship types are:
@@ -250,10 +262,14 @@ Core relationship types are:
 
 `package` is required. `version`, `language`, and `href` are optional.
 
-Language values MUST be well-formed BCP 47 language tags. Readers MUST compare
-language tags case-insensitively and SHOULD preserve author casing. A translated
-package SHOULD preserve stable IDs for semantically corresponding content.
-Translation does not imply byte-for-byte structural identity.
+Language values MUST be well-formed BCP 47 language tags under RFC 5646,
+including its grandfathered forms, extension structure, and private-use form.
+Underscore-separated locale identifiers are not language tags. Schema-aware
+validators MUST implement the `bcp47` format as grammar validation rather than
+substituting a loose locale regular expression. Readers MUST compare language
+tags case-insensitively and SHOULD preserve author casing. A translated package
+SHOULD preserve stable IDs for semantically corresponding content. Translation
+does not imply byte-for-byte structural identity.
 
 Dependencies use `requires`. A package validator MUST report unresolved required
 dependencies when validation is performed in a closed package set. It MAY report
@@ -294,6 +310,12 @@ the packaged bytes.
 Caption entries require `source`, `language`, and `kind`. Core kinds are
 `captions`, `subtitles`, and `descriptions`. Transcript and audio-description
 objects require `source` and MAY declare `language`.
+
+An `alternates` entry identifies another packaged rendition of the same
+educational asset. It requires `source` and `purpose`; optional fields are
+`language`, `media_type`, and `description`. Core purposes are
+`accessible_alternative`, `low_bandwidth`, `print`, and `transcoded`. An
+alternate is not a translation relationship between packages.
 
 Every local file referenced by an asset record MUST exist. Asset records do not
 replace Markdown alternative text. An informative image MUST still have useful
@@ -436,6 +458,8 @@ Core submission modes are `text`, `file`, and `url`. Optional fields are
 `minimum_files`, `maximum_files`, `accepted_media_types`, and
 `maximum_file_size`. A maximum size is a positive integer byte count.
 An assignment MAY reference a rubric ID and SHOULD set `evaluation: manual`.
+`submission` and an activity-level `rubric` are valid only on `assignment`.
+When both file limits occur, `minimum_files` MUST NOT exceed `maximum_files`.
 
 MCF defines expected submission shape, not upload transport, storage, identity,
 deadlines, or gradebook behavior.
@@ -527,6 +551,40 @@ Evaluation modes are:
 Default evaluation is `automatic` for objective types, `manual` for `essay`,
 `ungraded` for `open_response`, and `manual` for assignment submissions.
 
+### 13.1 Evaluation matrix
+
+Question evaluation modes are normative:
+
+| Question type | Permitted modes | Default |
+|---|---|---|
+| `multiple_choice` | `automatic` | `automatic` |
+| `multiple_select` | `automatic` | `automatic` |
+| `true_false` | `automatic` | `automatic` |
+| `numeric` | `automatic` | `automatic` |
+| `short_answer` | `automatic` | `automatic` |
+| `matching` | `automatic` | `automatic` |
+| `ordering` | `automatic` | `automatic` |
+| `essay` | `manual`, `completion` | `manual` |
+| `open_response` without completion fields | `ungraded` | `ungraded` |
+| `open_response` with completion fields | `completion` | `completion` |
+
+An essay referencing a rubric MUST use `manual`. An explicit mode that conflicts
+with this matrix is invalid.
+
+Activity evaluation modes are:
+
+| Activity type | Permitted modes | Default |
+|---|---|---|
+| `notes` | `ungraded` | `ungraded` |
+| `practice` | `automatic`, `manual`, `completion`, `ungraded` | derived |
+| `assessment` | `automatic`, `manual`, `completion` | derived |
+| `assignment` | `manual`, `completion`, `ungraded` | `manual` |
+
+For practice and assessment, an omitted mode is derived after question
+resolution: `manual` if any required question is manual; otherwise `completion`
+if any required question is completion-based; otherwise `automatic`. An
+activity explicitly marked `ungraded` has no score.
+
 ## 14. Question types
 
 ### 14.1 Multiple choice
@@ -534,6 +592,13 @@ Default evaluation is `automatic` for objective types, `manual` for `essay`,
 `multiple_choice` requires at least two options and `answer`, which is one option
 ID. Option IDs are unique. An option requires `id` and `text` and MAY include
 `feedback`.
+
+A multiple-choice option MAY define `weight` from 0 through 1. When any option
+has a weight, every option MUST have one and the answer option MUST have weight
+`1`. Selecting an option awards `weight * points`. Without weights, the answer
+option awards all points and every other option awards zero. Weights are not
+valid on multiple-select options, whose partial-credit algorithm is defined
+below.
 
 ### 14.2 Multiple select
 
@@ -753,7 +818,9 @@ package rubrics with the same ID.
 
 ## 17. Completion rules
 
-Completion rules express author intent, never learner state:
+Completion rules express author intent, never learner state. In MCF 1.1 they MAY
+occur only in lesson frontmatter, so every activity and question reference is
+resolved within that lesson:
 
 ```yaml
 completion:
@@ -770,7 +837,8 @@ completion:
 A completion expression contains exactly one of `all` or `any`, each a non-empty
 list of conditions. Nested expressions are allowed to a maximum depth of eight.
 
-A condition identifies one `activity` or `question` and one requirement:
+A condition identifies one lesson-local `activity` or `question` and one
+requirement:
 
 - `viewed`;
 - `attempted`;
@@ -780,7 +848,8 @@ A condition identifies one `activity` or `question` and one requirement:
 - `manually_marked_complete`.
 
 `minimum_score` is from 0 through 1 and is allowed only with `passed`. The target
-ID MUST resolve within the containing lesson, module, or course scope.
+ID MUST resolve within the containing lesson. Package- and chapter-level
+completion expressions are not defined in MCF 1.1.
 
 The format does not define event collection, learner identity, progress storage,
 unlocking, deadlines, overrides, or synchronization.
@@ -854,7 +923,7 @@ mcf_capabilities: "1.1"
 implementation:
   name: Example Reader
   version: "2.0.0"
-mcf_versions: ["1.1"]
+mcf_versions: ["1.0", "1.1"]
 conformance:
   - validator
   - reader
@@ -878,6 +947,10 @@ Advertising a conformance class asserts support for all mandatory behavior of
 that class and version. Partial implementations MUST list concrete capabilities
 and MUST NOT claim full conformance.
 
+Because 1.0 reading and validation are mandatory for every conforming MCF 1.1
+implementation, a capability document claiming any conformance class MUST list
+both `"1.0"` and `"1.1"` in `mcf_versions`.
+
 ## 21. Archive convention
 
 The standard archive suffix is `.mcf.zip`. The ZIP root contains
@@ -897,6 +970,14 @@ Archive entries:
 Readers MUST validate paths before extraction. Implementations SHOULD process
 archives without writing untrusted entries to disk and SHOULD document limits
 for entry count, individual size, total expanded size, and compression ratio.
+
+For deterministic conformance testing, the canonical package-reader profile
+rejects an archive exceeding any of: 4,096 entries, 64 MiB for one expanded
+entry, 512 MiB total expanded bytes, or a 200:1 per-entry compression ratio.
+Implementations MAY enforce stricter limits. If a trusted deployment explicitly
+raises a limit, it MUST still recognize the canonical over-limit fixture and be
+able to report `MCF_ARCHIVE_LIMIT_EXCEEDED` when tested with the canonical
+profile.
 
 Archive entry order has no semantic meaning. Source ordering remains declarative.
 

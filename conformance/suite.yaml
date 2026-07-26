@@ -1,7 +1,25 @@
 suite: mcf-1.1
 specification: spec/MCF.md
 error_catalog: conformance/error-codes.yaml
+diagnostic_cases: conformance/diagnostic-cases.yaml
+question_cases: conformance/question-cases.yaml
+activity_cases: conformance/activity-cases.yaml
+language_cases: conformance/language-cases.yaml
+relationship_cases: conformance/relationship-cases.yaml
+asset_cases: conformance/asset-cases.yaml
+yaml_cases: conformance/yaml-cases.yaml
+question_reference_cases: conformance/question-reference-cases.yaml
+capability_cases: conformance/capability-cases.yaml
+roundtrip:
+  - path: fixtures/roundtrip/extensions.yaml
+    description: "Unknown optional extension data survives a deterministic writer round trip."
 valid:
+  - path: fixtures/archives/valid-lesson.mcf.zip
+    description: "Canonical valid distributable archive."
+  - path: fixtures/valid/1.0/minimal
+    description: "Canonical minimal MCF 1.0 compatibility package."
+  - path: fixtures/valid/1.0/feature-showcase
+    description: "Canonical MCF 1.0 core-feature compatibility package."
   - path: courses/minimal
     description: "Smallest useful MCF 1.1 course."
   - path: courses/feature-showcase
@@ -17,6 +35,21 @@ valid:
   - path: fixtures/valid/asset-collection
     description: "Standalone attributed asset collection."
 invalid:
+  - path: fixtures/archives/missing-manifest.mcf.zip
+    expected:
+      - MCF_PACKAGE_ENTRY_MISSING
+  - path: fixtures/archives/path-traversal.mcf.zip
+    expected:
+      - MCF_PATH_TRAVERSAL
+  - path: fixtures/archives/duplicate-entry.mcf.zip
+    expected:
+      - MCF_ARCHIVE_INVALID
+  - path: fixtures/archives/special-entry.mcf.zip
+    expected:
+      - MCF_ARCHIVE_INVALID
+  - path: fixtures/archives/limit-exceeded.mcf.zip
+    expected:
+      - MCF_ARCHIVE_LIMIT_EXCEEDED
   - path: fixtures/invalid/unsupported-version
     expected:
       - MCF_VERSION_UNSUPPORTED

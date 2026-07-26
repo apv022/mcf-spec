@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/apv022/mcf-spec/master/schemas/manifest.schema.json",
+  "$id": "https://raw.githubusercontent.com/apv022/mcf-spec/master/schemas/1.1/manifest.schema.json",
   "title": "MCF 1.1 package manifest",
   "oneOf": [
     {
@@ -126,9 +126,6 @@
           "items": {
             "$ref": "common.schema.json#/$defs/rubric"
           }
-        },
-        "completion": {
-          "$ref": "common.schema.json#/$defs/completion"
         },
         "extensions": {
           "$ref": "common.schema.json#/$defs/extensions"

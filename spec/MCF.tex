@@ -85,9 +85,9 @@ The key words \textbf{MUST}, \textbf{MUST NOT}, \textbf{REQUIRED},
 NOT}, \textbf{RECOMMENDED}, \textbf{NOT RECOMMENDED}, \textbf{MAY}, and
 \textbf{OPTIONAL} in this document indicate requirement levels.
 
-MCF 1.1 is the current specification on this branch. Historical
-specifications are preserved by their corresponding Git branches, tags,
-and releases.
+MCF 1.1 is the current specification. The normative MCF 1.0 text,
+schemas, and compatibility fixtures are retained in versioned repository
+paths.
 
 \section{1. Design goals}\label{1-design-goals}
 
@@ -124,6 +124,17 @@ An MCF 1.1 package declares:
 \FunctionTok{mcf}\KeywordTok{:}\AttributeTok{ }\StringTok{"1.1"}
 \end{Highlighting}
 \end{Shaded}
+
+A conforming MCF 1.1 implementation MUST also read and validate packages
+declaring \texttt{mcf:\ "1.0"} according to the MCF 1.0 specification
+and schemas. It MUST NOT apply 1.1-only required fields or reinterpret
+1.0 source using conflicting 1.1 rules. Diagnostics SHOULD use the
+current error-code catalog where an equivalent code exists.
+
+A writer MAY preserve or emit MCF 1.0 only when explicitly requested. It
+MUST NOT silently change a package\textquotesingle s declared version.
+Migrating source from 1.0 to 1.1 is a deliberate writer operation whose
+result MUST validate as 1.1.
 
 MCF version strings are exact. A reader that does not support a declared
 version MUST report \texttt{MCF\_VERSION\_UNSUPPORTED}; it MUST NOT
@@ -300,6 +311,8 @@ Package paths:
 \item
   are relative, never absolute;
 \item
+  MUST NOT begin with a Windows drive prefix such as \texttt{C:/};
+\item
   MUST NOT contain an empty segment, \texttt{.} segment, or \texttt{..}
   segment;
 \item
@@ -318,9 +331,10 @@ references are allowed only where the relevant field permits them.
 
 A relationship or dependency may identify a package by \texttt{id},
 optional \texttt{version}, and optional \texttt{href}. An \texttt{href}
-may be a relative archive path or an \texttt{https} URL. Network
-resolution is not required for source validation unless explicitly
-requested by the user.
+may be a safe package-relative archive path satisfying Section 5.2 or an
+absolute \texttt{https} URL. Other URI schemes and arbitrary non-path
+strings are invalid. Network resolution is not required for source
+validation unless explicitly requested by the user.
 
 \section{6. Common metadata}\label{6-common-metadata}
 
@@ -385,7 +399,7 @@ A manifest MAY declare relationships:
 \AttributeTok{    }\FunctionTok{package}\KeywordTok{:}\AttributeTok{ org.example.calculus{-}i}
 \AttributeTok{    }\FunctionTok{version}\KeywordTok{:}\AttributeTok{ }\StringTok{"1.1.0"}
 \AttributeTok{    }\FunctionTok{language}\KeywordTok{:}\AttributeTok{ en{-}CA}
-\AttributeTok{    }\FunctionTok{href}\KeywordTok{:}\AttributeTok{ ../calculus{-}i{-}en.mcf.zip}
+\AttributeTok{    }\FunctionTok{href}\KeywordTok{:}\AttributeTok{ dependencies/calculus{-}i{-}en.mcf.zip}
 \end{Highlighting}
 \end{Shaded}
 
@@ -412,11 +426,15 @@ Core relationship types are:
 \texttt{package} is required. \texttt{version}, \texttt{language}, and
 \texttt{href} are optional.
 
-Language values MUST be well-formed BCP 47 language tags. Readers MUST
-compare language tags case-insensitively and SHOULD preserve author
-casing. A translated package SHOULD preserve stable IDs for semantically
-corresponding content. Translation does not imply byte-for-byte
-structural identity.
+Language values MUST be well-formed BCP 47 language tags under RFC 5646,
+including its grandfathered forms, extension structure, and private-use
+form. Underscore-separated locale identifiers are not language tags.
+Schema-aware validators MUST implement the \texttt{bcp47} format as
+grammar validation rather than substituting a loose locale regular
+expression. Readers MUST compare language tags case-insensitively and
+SHOULD preserve author casing. A translated package SHOULD preserve
+stable IDs for semantically corresponding content. Translation does not
+imply byte-for-byte structural identity.
 
 Dependencies use \texttt{requires}. A package validator MUST report
 unresolved required dependencies when validation is performed in a
@@ -463,6 +481,14 @@ Caption entries require \texttt{source}, \texttt{language}, and
 \texttt{kind}. Core kinds are \texttt{captions}, \texttt{subtitles}, and
 \texttt{descriptions}. Transcript and audio-description objects require
 \texttt{source} and MAY declare \texttt{language}.
+
+An \texttt{alternates} entry identifies another packaged rendition of
+the same educational asset. It requires \texttt{source} and
+\texttt{purpose}; optional fields are \texttt{language},
+\texttt{media\_type}, and \texttt{description}. Core purposes are
+\texttt{accessible\_alternative}, \texttt{low\_bandwidth},
+\texttt{print}, and \texttt{transcoded}. An alternate is not a
+translation relationship between packages.
 
 Every local file referenced by an asset record MUST exist. Asset records
 do not replace Markdown alternative text. An informative image MUST
@@ -653,7 +679,10 @@ Core submission modes are \texttt{text}, \texttt{file}, and
 \texttt{maximum\_files}, \texttt{accepted\_media\_types}, and
 \texttt{maximum\_file\_size}. A maximum size is a positive integer byte
 count. An assignment MAY reference a rubric ID and SHOULD set
-\texttt{evaluation:\ manual}.
+\texttt{evaluation:\ manual}. \texttt{submission} and an activity-level
+\texttt{rubric} are valid only on \texttt{assignment}. When both file
+limits occur, \texttt{minimum\_files} MUST NOT exceed
+\texttt{maximum\_files}.
 
 MCF defines expected submission shape, not upload transport, storage,
 identity, deadlines, or gradebook behavior.
@@ -774,6 +803,63 @@ Default evaluation is \texttt{automatic} for objective types,
 \texttt{manual} for \texttt{essay}, \texttt{ungraded} for
 \texttt{open\_response}, and \texttt{manual} for assignment submissions.
 
+\subsection{13.1 Evaluation matrix}\label{131-evaluation-matrix}
+
+Question evaluation modes are normative:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+Question type & Permitted modes & Default \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{multiple\_choice} & \texttt{automatic} & \texttt{automatic} \\
+\texttt{multiple\_select} & \texttt{automatic} & \texttt{automatic} \\
+\texttt{true\_false} & \texttt{automatic} & \texttt{automatic} \\
+\texttt{numeric} & \texttt{automatic} & \texttt{automatic} \\
+\texttt{short\_answer} & \texttt{automatic} & \texttt{automatic} \\
+\texttt{matching} & \texttt{automatic} & \texttt{automatic} \\
+\texttt{ordering} & \texttt{automatic} & \texttt{automatic} \\
+\texttt{essay} & \texttt{manual}, \texttt{completion} &
+\texttt{manual} \\
+\texttt{open\_response} without completion fields & \texttt{ungraded} &
+\texttt{ungraded} \\
+\texttt{open\_response} with completion fields & \texttt{completion} &
+\texttt{completion} \\
+\end{longtable}
+}
+
+An essay referencing a rubric MUST use \texttt{manual}. An explicit mode
+that conflicts with this matrix is invalid.
+
+Activity evaluation modes are:
+
+{\def\LTcaptype{none} % do not increment counter
+\begin{longtable}[]{@{}lll@{}}
+\toprule\noalign{}
+Activity type & Permitted modes & Default \\
+\midrule\noalign{}
+\endhead
+\bottomrule\noalign{}
+\endlastfoot
+\texttt{notes} & \texttt{ungraded} & \texttt{ungraded} \\
+\texttt{practice} & \texttt{automatic}, \texttt{manual},
+\texttt{completion}, \texttt{ungraded} & derived \\
+\texttt{assessment} & \texttt{automatic}, \texttt{manual},
+\texttt{completion} & derived \\
+\texttt{assignment} & \texttt{manual}, \texttt{completion},
+\texttt{ungraded} & \texttt{manual} \\
+\end{longtable}
+}
+
+For practice and assessment, an omitted mode is derived after question
+resolution: \texttt{manual} if any required question is manual;
+otherwise \texttt{completion} if any required question is
+completion-based; otherwise \texttt{automatic}. An activity explicitly
+marked \texttt{ungraded} has no score.
+
 \section{14. Question types}\label{14-question-types}
 
 \subsection{14.1 Multiple choice}\label{141-multiple-choice}
@@ -782,6 +868,14 @@ Default evaluation is \texttt{automatic} for objective types,
 \texttt{answer}, which is one option ID. Option IDs are unique. An
 option requires \texttt{id} and \texttt{text} and MAY include
 \texttt{feedback}.
+
+A multiple-choice option MAY define \texttt{weight} from 0 through 1.
+When any option has a weight, every option MUST have one and the answer
+option MUST have weight \texttt{1}. Selecting an option awards
+\texttt{weight\ *\ points}. Without weights, the answer option awards
+all points and every other option awards zero. Weights are not valid on
+multiple-select options, whose partial-credit algorithm is defined
+below.
 
 \subsection{14.2 Multiple select}\label{142-multiple-select}
 
@@ -1051,7 +1145,9 @@ rubrics shadow package rubrics with the same ID.
 
 \section{17. Completion rules}\label{17-completion-rules}
 
-Completion rules express author intent, never learner state:
+Completion rules express author intent, never learner state. In MCF 1.1
+they MAY occur only in lesson frontmatter, so every activity and
+question reference is resolved within that lesson:
 
 \begin{Shaded}
 \begin{Highlighting}[]
@@ -1071,8 +1167,8 @@ A completion expression contains exactly one of \texttt{all} or
 \texttt{any}, each a non-empty list of conditions. Nested expressions
 are allowed to a maximum depth of eight.
 
-A condition identifies one \texttt{activity} or \texttt{question} and
-one requirement:
+A condition identifies one lesson-local \texttt{activity} or
+\texttt{question} and one requirement:
 
 \begin{itemize}
 \tightlist
@@ -1092,7 +1188,8 @@ one requirement:
 
 \texttt{minimum\_score} is from 0 through 1 and is allowed only with
 \texttt{passed}. The target ID MUST resolve within the containing
-lesson, module, or course scope.
+lesson. Package- and chapter-level completion expressions are not
+defined in MCF 1.1.
 
 The format does not define event collection, learner identity, progress
 storage, unlocking, deadlines, overrides, or synchronization.
@@ -1186,7 +1283,7 @@ An implementation MAY publish a capability document:
 \FunctionTok{implementation}\KeywordTok{:}
 \AttributeTok{  }\FunctionTok{name}\KeywordTok{:}\AttributeTok{ Example Reader}
 \AttributeTok{  }\FunctionTok{version}\KeywordTok{:}\AttributeTok{ }\StringTok{"2.0.0"}
-\FunctionTok{mcf\_versions}\KeywordTok{:}\AttributeTok{ }\KeywordTok{[}\StringTok{"1.1"}\KeywordTok{]}
+\FunctionTok{mcf\_versions}\KeywordTok{:}\AttributeTok{ }\KeywordTok{[}\StringTok{"1.0"}\KeywordTok{,}\AttributeTok{ }\StringTok{"1.1"}\KeywordTok{]}
 \FunctionTok{conformance}\KeywordTok{:}
 \AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ validator}
 \AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ reader}
@@ -1210,6 +1307,11 @@ A capability declaration reports support; it does not change package
 validity. Advertising a conformance class asserts support for all
 mandatory behavior of that class and version. Partial implementations
 MUST list concrete capabilities and MUST NOT claim full conformance.
+
+Because 1.0 reading and validation are mandatory for every conforming
+MCF 1.1 implementation, a capability document claiming any conformance
+class MUST list both \texttt{"1.0"} and \texttt{"1.1"} in
+\texttt{mcf\_versions}.
 
 \section{21. Archive convention}\label{21-archive-convention}
 
@@ -1240,6 +1342,15 @@ Readers MUST validate paths before extraction. Implementations SHOULD
 process archives without writing untrusted entries to disk and SHOULD
 document limits for entry count, individual size, total expanded size,
 and compression ratio.
+
+For deterministic conformance testing, the canonical package-reader
+profile rejects an archive exceeding any of: 4,096 entries, 64 MiB for
+one expanded entry, 512 MiB total expanded bytes, or a 200:1 per-entry
+compression ratio. Implementations MAY enforce stricter limits. If a
+trusted deployment explicitly raises a limit, it MUST still recognize
+the canonical over-limit fixture and be able to report
+\texttt{MCF\_ARCHIVE\_LIMIT\_EXCEEDED} when tested with the canonical
+profile.
 
 Archive entry order has no semantic meaning. Source ordering remains
 declarative.

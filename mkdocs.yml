@@ -1,0 +1,53 @@
+site_name: MCF
+site_description: Modular Curriculum Format specification and conformance system
+site_url: https://apv022.github.io/mcf-spec/
+repo_url: https://github.com/apv022/mcf-spec
+edit_uri: edit/master/
+docs_dir: !ENV [MCF_SITE_DOCS_DIR, .site-docs]
+site_dir: !ENV [MCF_SITE_OUTPUT_DIR, site]
+strict: true
+
+theme:
+  name: material
+  features:
+    - navigation.sections
+    - navigation.indexes
+    - navigation.top
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: deep orange
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: amber
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+
+nav:
+  - Overview: index.md
+  - Versions:
+      - Version selector: versions.md
+      - MCF 1.1 specification: versions/1.1/specification.md
+      - MCF 1.0 specification: versions/1.0/specification.md
+  - Authoring guide: authoring.md
+  - Package examples: examples.md
+  - Schemas: schemas.md
+  - Conformance system: conformance.md
+  - Downloads: downloads.md
+  - Compilers and Theoria: ecosystem.md
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - pymdownx.details
+  - pymdownx.highlight
+  - pymdownx.superfences
+  - tables

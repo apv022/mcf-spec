@@ -61,6 +61,8 @@ Theoria Core has not yet adopted the complete 1.1 contract. Supporting its new
 package kinds, questions, rubrics, completion rules, and metadata is separate
 implementation work.
 
+Repository: [apv022/theoria-core](https://github.com/apv022/theoria-core)
+
 ## Interoperability expectation
 
 A conforming implementation preserves:

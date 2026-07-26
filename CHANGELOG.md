@@ -2,6 +2,20 @@
 
 ## 1.1 - 2026-07-26
 
+- Defined 1.0 reader/validator compatibility normatively and restored separate
+  1.0 schemas, specification artifacts, and canonical compatibility packages.
+- Restricted completion expressions to lesson-local activity and question IDs.
+- Added and schema-enforced formal question and activity evaluation matrices.
+- Added weighted multiple-choice options and completed the normative asset
+  alternate, submission, relationship URL, and BCP 47 rules.
+- Expanded conformance coverage to every diagnostic, every question type,
+  archive safety cases, 1.0 compatibility, and deterministic extension
+  round-tripping.
+- Pinned Pandoc, Tectonic, and the TeX bundle; CI now rejects generated
+  specification drift.
+- Added a Material for MkDocs site generated from the normative Markdown source,
+  with both specification versions, guides, examples, schemas, conformance
+  materials, downloads, and ecosystem links.
 - Added formal package, lesson, activity, question, archive, security, and
   conformance rules while preserving MCF 1.0 course meaning.
 - Added course, module, lesson, question-bank, and asset-collection packages.

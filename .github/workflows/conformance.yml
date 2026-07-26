@@ -27,5 +27,15 @@ jobs:
       - name: Run canonical suite
         run: make check
 
+      - name: Install pinned specification toolchain
+        run: |
+          MCF_TOOL_DIR="$RUNNER_TEMP/mcf-tools" ./scripts/install-spec-toolchain.sh
+          echo "$RUNNER_TEMP/mcf-tools/bin" >> "$GITHUB_PATH"
+
+      - name: Verify generated specification editions
+        run: |
+          make spec
+          git diff --exit-code -- spec/MCF.tex spec/MCF.pdf
+
       - name: Check patch whitespace
         run: git diff --check

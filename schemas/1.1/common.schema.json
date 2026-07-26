@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/apv022/mcf-spec/master/schemas/common.schema.json",
+  "$id": "https://raw.githubusercontent.com/apv022/mcf-spec/master/schemas/1.1/common.schema.json",
   "title": "MCF 1.1 common definitions",
   "$defs": {
     "id": {
@@ -14,11 +14,21 @@
     "safePath": {
       "type": "string",
       "minLength": 1,
-      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.?(?:/|$))(?!.*\\\\)(?!.*//).+$"
+      "pattern": "^(?!/)(?![A-Za-z]:/)(?!.*(?:^|/)\\.\\.?(?:/|$))(?!.*\\\\)(?!.*//).+$"
+    },
+    "archivePath": {
+      "allOf": [
+        {
+          "$ref": "#/$defs/safePath"
+        },
+        {
+          "pattern": "^[^:]+\\.mcf\\.zip$"
+        }
+      ]
     },
     "language": {
       "type": "string",
-      "pattern": "^[A-Za-z]{1,8}(?:-[A-Za-z0-9]{1,8})*$"
+      "format": "bcp47"
     },
     "duration": {
       "type": "string",
@@ -265,8 +275,16 @@
           "$ref": "#/$defs/language"
         },
         "href": {
-          "type": "string",
-          "minLength": 1
+          "oneOf": [
+            {
+              "$ref": "#/$defs/archivePath"
+            },
+            {
+              "type": "string",
+              "format": "uri",
+              "pattern": "^https://"
+            }
+          ]
         }
       }
     },
@@ -289,6 +307,37 @@
             "subtitles",
             "descriptions"
           ]
+        }
+      }
+    },
+    "assetAlternate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "source",
+        "purpose"
+      ],
+      "properties": {
+        "source": {
+          "$ref": "#/$defs/safePath"
+        },
+        "purpose": {
+          "enum": [
+            "accessible_alternative",
+            "low_bandwidth",
+            "print",
+            "transcoded"
+          ]
+        },
+        "language": {
+          "$ref": "#/$defs/language"
+        },
+        "media_type": {
+          "type": "string",
+          "pattern": "^[A-Za-z0-9!#$&^_.+-]+/[A-Za-z0-9!#$&^_.+-]+$"
+        },
+        "description": {
+          "type": "string"
         }
       }
     },
@@ -360,7 +409,7 @@
           "type": "array",
           "minItems": 1,
           "items": {
-            "$ref": "#/$defs/localizedResource"
+            "$ref": "#/$defs/assetAlternate"
           }
         }
       }

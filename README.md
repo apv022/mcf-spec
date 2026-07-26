@@ -8,7 +8,7 @@ content to a compiler, learning platform, runtime, or visual design.
 This repository is the canonical home of:
 
 - the current MCF 1.1 specification;
-- machine-readable schemas for the current specification;
+- separate machine-readable schemas and canonical materials for 1.0 and 1.1;
 - a canonical conformance suite and stable diagnostic codes;
 - a comprehensive Calculus I reference course; and
 - minimal, feature-focused, and package-kind examples.
@@ -17,22 +17,26 @@ This repository is the canonical home of:
 
 - [MCF 1.1 specification](spec/MCF.md)
 - [MCF 1.1 PDF](spec/MCF.pdf)
+- [MCF 1.0 compatibility specification](versions/1.0/spec/MCF.md)
 - [Course authoring guide](docs/course-authoring.md)
 - [Ecosystem and implementation boundaries](docs/ecosystem.md)
 - [Conformance suite](fixtures/README.md)
 - [MCF 1.1 schemas](schemas/README.md)
+- [Documentation website](https://apv022.github.io/mcf-spec/)
 
 ## Version status
 
 | Component | Status |
 |---|---|
 | MCF 1.1 | Current source-format specification |
+| MCF 1.0 | Required reader/validator compatibility baseline |
 | `mcf-npm` | Reference compiler and static reader; 1.1 adoption pending |
 | `mcf-python` | Independent compiler and static reader; 1.1 adoption pending |
 | Theoria Core | Built browser PWA prototype; 1.1 adoption pending |
 
 Implementations must not claim 1.1 conformance until they support the applicable
-1.1 conformance class.
+1.1 conformance class. Every conforming MCF 1.1 implementation must also
+validate and read MCF 1.0 according to the 1.0 rules.
 
 ## MCF 1.1 capabilities
 
@@ -62,18 +66,25 @@ mcf-spec/
 │   ├── MCF.tex
 │   └── MCF.pdf
 ├── schemas/
-│   ├── manifest.schema.json
-│   └── ...
+│   ├── 1.0/
+│   └── 1.1/
 ├── conformance/
 │   ├── error-codes.yaml
+│   ├── diagnostic-cases.yaml
+│   ├── question-cases.yaml
 │   └── suite.yaml
 ├── courses/
 │   ├── calculus-i/
 │   ├── minimal/
 │   └── feature-showcase/
 ├── fixtures/
+│   ├── archives/
+│   ├── roundtrip/
 │   ├── valid/
 │   └── invalid/
+├── versions/
+│   └── 1.0/
+├── site-src/
 ├── scripts/
 └── docs/
 ```
@@ -93,9 +104,11 @@ Validate one package:
 python3 scripts/check_conformance.py courses/feature-showcase
 ```
 
-The repository runner is an auditable conformance smoke runner. The normative
-requirements remain the specification, schemas, fixtures, and error catalog
-together.
+The repository runner checks both schema families, an executable trigger for
+every standard diagnostic, all question and activity boundaries, directory and
+archive packages, cross-field semantics, 1.0 compatibility, and deterministic
+extension-preserving round trips. The normative requirements remain the
+specification, schemas, fixtures, and error catalog together.
 
 The current `mcf-npm`, `mcf-python`, and Theoria Core releases have not yet
 adopted MCF 1.1. Their migration should be measured against this repository's
@@ -116,11 +129,24 @@ Markdown is the normative editable source. The TeX and PDF editions are
 reproducible publication artifacts:
 
 ```bash
+./scripts/install-spec-toolchain.sh
+export PATH="$PWD/.tools/bin:$PATH"
 make spec
 ```
 
-The build requires Pandoc and a TeX engine. Generated files identify their
-source and must not be edited independently.
+The exact Pandoc, Tectonic, TeX bundle, and binary checksum are declared in
+`tools/spec-toolchain.env`. CI rebuilds both committed artifacts and fails if
+they differ.
+
+Build the same documentation site used by GitHub Pages:
+
+```bash
+python3 -m pip install -r requirements-site.txt
+make site
+```
+
+The site build stages `spec/MCF.md` directly. There is no second maintained copy
+of the 1.1 specification.
 
 ## Licensing
 

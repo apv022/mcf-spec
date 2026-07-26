@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/apv022/mcf-spec/master/schemas/question.schema.json",
+  "$id": "https://raw.githubusercontent.com/apv022/mcf-spec/master/schemas/1.1/question.schema.json",
   "title": "MCF 1.1 question",
   "oneOf": [
     {
@@ -111,6 +111,11 @@
         },
         "feedback": {
           "type": "string"
+        },
+        "weight": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
         }
       }
     },
@@ -175,6 +180,24 @@
               "uniqueItems": true,
               "items": {
                 "$ref": "common.schema.json#/$defs/id"
+              }
+            },
+            "options": {
+              "type": "array",
+              "minItems": 2,
+              "items": {
+                "allOf": [
+                  {
+                    "$ref": "#/$defs/option"
+                  },
+                  {
+                    "not": {
+                      "required": [
+                        "weight"
+                      ]
+                    }
+                  }
+                ]
               }
             },
             "scoring": {
@@ -398,6 +421,20 @@
               ]
             }
           }
+        },
+        {
+          "if": {
+            "required": [
+              "rubric"
+            ]
+          },
+          "then": {
+            "properties": {
+              "evaluation": {
+                "const": "manual"
+              }
+            }
+          }
         }
       ],
       "unevaluatedProperties": false
@@ -421,6 +458,46 @@
                 "completion",
                 "ungraded"
               ]
+            }
+          }
+        },
+        {
+          "if": {
+            "anyOf": [
+              {
+                "required": [
+                  "minimum_words"
+                ]
+              },
+              {
+                "required": [
+                  "minimum_sentences"
+                ]
+              },
+              {
+                "required": [
+                  "keywords"
+                ]
+              },
+              {
+                "required": [
+                  "minimum_keywords"
+                ]
+              }
+            ]
+          },
+          "then": {
+            "properties": {
+              "evaluation": {
+                "const": "completion"
+              }
+            }
+          },
+          "else": {
+            "properties": {
+              "evaluation": {
+                "const": "ungraded"
+              }
             }
           }
         }

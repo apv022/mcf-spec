@@ -9,10 +9,14 @@ Normative MCF changes require:
 5. invalid fixtures for each new rejection rule;
 6. stable error-code additions where applicable;
 7. implementation notes that do not bind the standard to one compiler; and
-8. successful `make check`.
+8. an executable diagnostic trigger for every new diagnostic;
+9. successful `make check`; and
+10. a clean pinned-toolchain rebuild with `make spec`.
 
 The Markdown specification is normative. Generated TeX and PDF editions must be
-rebuilt with `make spec`; do not edit them independently.
+rebuilt with the versions in `tools/spec-toolchain.env`; do not edit them
+independently. The documentation site stages `spec/MCF.md` during `make site`,
+so a second specification copy must not be added under `site-src/`.
 
 MCF 1.1 supports namespaced extensions. Extensions cannot redefine core meaning.
 Features with broad interoperable value should still be proposed as future core

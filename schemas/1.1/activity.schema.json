@@ -1,6 +1,6 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/apv022/mcf-spec/master/schemas/activity.schema.json",
+  "$id": "https://raw.githubusercontent.com/apv022/mcf-spec/master/schemas/1.1/activity.schema.json",
   "title": "MCF 1.1 activity header",
   "type": "object",
   "additionalProperties": false,
@@ -116,14 +116,139 @@
     "rubric": {
       "$ref": "common.schema.json#/$defs/id"
     },
-    "completion": {
-      "$ref": "common.schema.json#/$defs/completion"
-    },
     "extensions": {
       "$ref": "common.schema.json#/$defs/extensions"
     }
   },
   "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "notes"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "evaluation": {
+            "const": "ungraded"
+          }
+        },
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "submission"
+              ]
+            },
+            {
+              "required": [
+                "rubric"
+              ]
+            },
+            {
+              "required": [
+                "passing_score"
+              ]
+            },
+            {
+              "required": [
+                "randomize"
+              ]
+            },
+            {
+              "required": [
+                "question_pool_size"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "practice"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "evaluation": {
+            "enum": [
+              "automatic",
+              "manual",
+              "completion",
+              "ungraded"
+            ]
+          }
+        },
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "submission"
+              ]
+            },
+            {
+              "required": [
+                "rubric"
+              ]
+            },
+            {
+              "required": [
+                "passing_score"
+              ]
+            }
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "assessment"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "properties": {
+          "evaluation": {
+            "enum": [
+              "automatic",
+              "manual",
+              "completion"
+            ]
+          }
+        },
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "submission"
+              ]
+            },
+            {
+              "required": [
+                "rubric"
+              ]
+            }
+          ]
+        }
+      }
+    },
     {
       "if": {
         "properties": {
@@ -138,46 +263,34 @@
       "then": {
         "required": [
           "submission"
-        ]
-      }
-    },
-    {
-      "if": {
-        "required": [
-          "passing_score"
-        ]
-      },
-      "then": {
+        ],
         "properties": {
-          "type": {
-            "const": "assessment"
-          }
-        }
-      }
-    },
-    {
-      "if": {
-        "anyOf": [
-          {
-            "required": [
-              "randomize"
-            ]
-          },
-          {
-            "required": [
-              "question_pool_size"
-            ]
-          }
-        ]
-      },
-      "then": {
-        "properties": {
-          "type": {
+          "evaluation": {
             "enum": [
-              "practice",
-              "assessment"
+              "manual",
+              "completion",
+              "ungraded"
             ]
           }
+        },
+        "not": {
+          "anyOf": [
+            {
+              "required": [
+                "passing_score"
+              ]
+            },
+            {
+              "required": [
+                "randomize"
+              ]
+            },
+            {
+              "required": [
+                "question_pool_size"
+              ]
+            }
+          ]
         }
       }
     }

@@ -1,7 +1,12 @@
 .DS_Store
+__pycache__/
+*.py[cod]
 compiled-courses/
 courses-output/
 *.log
 spec/*.aux
 spec/*.out
 spec/*.toc
+.tools/
+site/
+.site-docs/
