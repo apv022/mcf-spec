@@ -1,6 +1,7 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "title": "MCF 1.0 chapter",
+  "$id": "https://raw.githubusercontent.com/apv022/mcf-spec/master/schemas/chapter.schema.json",
+  "title": "MCF 1.1 chapter",
   "type": "object",
   "additionalProperties": false,
   "required": [
@@ -10,23 +11,62 @@
   ],
   "properties": {
     "id": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9._-]*$"
+      "$ref": "common.schema.json#/$defs/id"
     },
     "title": {
-      "type": "string",
-      "minLength": 1
+      "$ref": "common.schema.json#/$defs/nonEmptyString"
     },
     "description": {
       "type": "string"
     },
+    "subjects": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/nonEmptyString"
+      }
+    },
+    "keywords": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "$ref": "common.schema.json#/$defs/nonEmptyString"
+      }
+    },
+    "level": {
+      "$ref": "common.schema.json#/$defs/level"
+    },
+    "estimated_duration": {
+      "$ref": "common.schema.json#/$defs/duration"
+    },
+    "prerequisites": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/prerequisite"
+      }
+    },
+    "learning_outcomes": {
+      "type": "array",
+      "items": {
+        "$ref": "common.schema.json#/$defs/learningOutcome"
+      }
+    },
     "lessons": {
       "type": "array",
       "minItems": 1,
+      "uniqueItems": true,
       "items": {
         "type": "string",
-        "pattern": "^lessons/.*\\.mcf$"
+        "pattern": "^lessons/(?!.*(?:^|/)\\.\\.?(?:/|$))(?!.*\\\\)(?!.*//).*\\.mcf$"
       }
+    },
+    "completion": {
+      "$ref": "common.schema.json#/$defs/completion"
+    },
+    "extensions": {
+      "$ref": "common.schema.json#/$defs/extensions"
     }
   }
 }

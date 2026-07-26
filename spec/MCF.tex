@@ -1,0 +1,1415 @@
+% Publication template for the normative spec/MCF.md source.
+% spec/MCF.tex and spec/MCF.pdf are generated; do not edit them.
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{longtable,booktabs,array}
+\usepackage{fancyvrb}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+\usepackage{color}
+\usepackage{fancyvrb}
+\newcommand{\VerbBar}{|}
+\newcommand{\VERB}{\Verb[commandchars=\\\{\}]}
+\DefineVerbatimEnvironment{Highlighting}{Verbatim}{commandchars=\\\{\}}
+% Add ',fontsize=\small' for more characters per line
+\newenvironment{Shaded}{}{}
+\newcommand{\AlertTok}[1]{\textcolor[rgb]{1.00,0.00,0.00}{\textbf{#1}}}
+\newcommand{\AnnotationTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\AttributeTok}[1]{\textcolor[rgb]{0.49,0.56,0.16}{#1}}
+\newcommand{\BaseNTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\BuiltInTok}[1]{\textcolor[rgb]{0.00,0.50,0.00}{#1}}
+\newcommand{\CharTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\CommentTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textit{#1}}}
+\newcommand{\CommentVarTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\ConstantTok}[1]{\textcolor[rgb]{0.53,0.00,0.00}{#1}}
+\newcommand{\ControlFlowTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{\textbf{#1}}}
+\newcommand{\DataTypeTok}[1]{\textcolor[rgb]{0.56,0.13,0.00}{#1}}
+\newcommand{\DecValTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\DocumentationTok}[1]{\textcolor[rgb]{0.73,0.13,0.13}{\textit{#1}}}
+\newcommand{\ErrorTok}[1]{\textcolor[rgb]{1.00,0.00,0.00}{\textbf{#1}}}
+\newcommand{\ExtensionTok}[1]{#1}
+\newcommand{\FloatTok}[1]{\textcolor[rgb]{0.25,0.63,0.44}{#1}}
+\newcommand{\FunctionTok}[1]{\textcolor[rgb]{0.02,0.16,0.49}{#1}}
+\newcommand{\ImportTok}[1]{\textcolor[rgb]{0.00,0.50,0.00}{\textbf{#1}}}
+\newcommand{\InformationTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\newcommand{\KeywordTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{\textbf{#1}}}
+\newcommand{\NormalTok}[1]{#1}
+\newcommand{\OperatorTok}[1]{\textcolor[rgb]{0.40,0.40,0.40}{#1}}
+\newcommand{\OtherTok}[1]{\textcolor[rgb]{0.00,0.44,0.13}{#1}}
+\newcommand{\PreprocessorTok}[1]{\textcolor[rgb]{0.74,0.48,0.00}{#1}}
+\newcommand{\RegionMarkerTok}[1]{#1}
+\newcommand{\SpecialCharTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\SpecialStringTok}[1]{\textcolor[rgb]{0.73,0.40,0.53}{#1}}
+\newcommand{\StringTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\VariableTok}[1]{\textcolor[rgb]{0.10,0.09,0.49}{#1}}
+\newcommand{\VerbatimStringTok}[1]{\textcolor[rgb]{0.25,0.44,0.63}{#1}}
+\newcommand{\WarningTok}[1]{\textcolor[rgb]{0.38,0.63,0.69}{\textbf{\textit{#1}}}}
+\definecolor{mcfblue}{HTML}{244A7C}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=mcfblue,
+  urlcolor=mcfblue,
+  pdftitle={Modular Curriculum Format (MCF) 1.1}
+}
+\setlist{nosep}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlength{\emergencystretch}{3em}
+\setcounter{secnumdepth}{-\maxdimen}
+\title{\textbf{Modular Curriculum Format (MCF) 1.1}}
+\author{MCF Project}
+\date{26 July 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+\section{Status}\label{status}
+
+This document defines Modular Curriculum Format (MCF) 1.1. MCF is an
+open, human-readable source format for portable educational content. It
+standardizes authored educational intent, not a learning platform, user
+interface, learner record, or compiler output.
+
+The key words \textbf{MUST}, \textbf{MUST NOT}, \textbf{REQUIRED},
+\textbf{SHALL}, \textbf{SHALL NOT}, \textbf{SHOULD}, \textbf{SHOULD
+NOT}, \textbf{RECOMMENDED}, \textbf{NOT RECOMMENDED}, \textbf{MAY}, and
+\textbf{OPTIONAL} in this document indicate requirement levels.
+
+MCF 1.1 is the current specification on this branch. Historical
+specifications are preserved by their corresponding Git branches, tags,
+and releases.
+
+\section{1. Design goals}\label{1-design-goals}
+
+MCF 1.1 has six goals:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  provide a stable, internally consistent MCF 1.1 source contract;
+\item
+  make parsing and validation deterministic across independent
+  implementations;
+\item
+  support portable courses, modules, lessons, question banks, and asset
+  collections;
+\item
+  represent richer pedagogy, assessment, accessibility, localization,
+  and reuse;
+\item
+  define safe interchange and extension boundaries; and
+\item
+  keep delivery, storage, accounts, analytics, and visual presentation
+  outside the format.
+\end{enumerate}
+
+\section{2. Versions and
+compatibility}\label{2-versions-and-compatibility}
+
+An MCF 1.1 package declares:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{mcf}\KeywordTok{:}\AttributeTok{ }\StringTok{"1.1"}
+\end{Highlighting}
+\end{Shaded}
+
+MCF version strings are exact. A reader that does not support a declared
+version MUST report \texttt{MCF\_VERSION\_UNSUPPORTED}; it MUST NOT
+guess that a different version has equivalent semantics.
+
+Additive changes may occur in a later 1.x version. Removing or
+reinterpreting existing valid source requires a new major version.
+
+\section{3. Package model}\label{3-package-model}
+
+Every distributable unit is a package with a root
+\texttt{manifest.yaml}. The \texttt{kind} field identifies its entry
+model:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{course}: an ordered collection of chapters;
+\item
+  \texttt{module}: an ordered collection of lessons;
+\item
+  \texttt{lesson}: one standalone \texttt{.mcf} lesson;
+\item
+  \texttt{question\_bank}: a reusable YAML question collection; or
+\item
+  \texttt{asset\_collection}: a reusable collection of declared assets.
+\end{itemize}
+
+For \texttt{mcf:\ "1.1"}, \texttt{kind} defaults to \texttt{course} when
+omitted.
+
+\subsection{3.1 Course package}\label{31-course-package}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{course/}
+\NormalTok{|{-}{-} manifest.yaml}
+\NormalTok{|{-}{-} chapters/}
+\NormalTok{|   \textasciigrave{}{-}{-} chapter{-}id/}
+\NormalTok{|       |{-}{-} chapter.yaml}
+\NormalTok{|       \textasciigrave{}{-}{-} lessons/}
+\NormalTok{|           \textasciigrave{}{-}{-} lesson.mcf}
+\NormalTok{\textasciigrave{}{-}{-} assets/}
+\end{Highlighting}
+\end{Shaded}
+
+\texttt{manifest.yaml}, \texttt{chapters/}, and at least one declared
+lesson are required. \texttt{assets/} is optional. Ordering comes only
+from YAML declarations.
+
+\subsection{3.2 Module package}\label{32-module-package}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{module/}
+\NormalTok{|{-}{-} manifest.yaml}
+\NormalTok{|{-}{-} lessons/}
+\NormalTok{|   \textasciigrave{}{-}{-} lesson.mcf}
+\NormalTok{\textasciigrave{}{-}{-} assets/}
+\end{Highlighting}
+\end{Shaded}
+
+A module manifest contains an ordered non-empty \texttt{lessons} list.
+Each item has a \texttt{source} path relative to the package root.
+
+\subsection{3.3 Lesson package}\label{33-lesson-package}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{lesson/}
+\NormalTok{|{-}{-} manifest.yaml}
+\NormalTok{|{-}{-} lesson.mcf}
+\NormalTok{\textasciigrave{}{-}{-} assets/}
+\end{Highlighting}
+\end{Shaded}
+
+A lesson manifest has an \texttt{entry} path identifying one
+\texttt{.mcf} file.
+
+\subsection{3.4 Question-bank package}\label{34-question-bank-package}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{bank/}
+\NormalTok{|{-}{-} manifest.yaml}
+\NormalTok{|{-}{-} questions.yaml}
+\NormalTok{\textasciigrave{}{-}{-} assets/}
+\end{Highlighting}
+\end{Shaded}
+
+A question-bank manifest has an \texttt{entry} path identifying a
+question-bank YAML file as defined in Section 18.
+
+\subsection{3.5 Asset-collection
+package}\label{35-asset-collection-package}
+
+An asset-collection manifest declares one or more assets and has no
+content entry. It is intended for licensed, attributed, reusable media.
+
+\subsection{3.6 Package identity}\label{36-package-identity}
+
+Every package has an \texttt{id}. The pair \texttt{(id,\ version)}
+identifies a published package version. Authors SHOULD use a stable,
+globally controlled ID such as a reverse-domain identifier when packages
+will be distributed broadly:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{id}\KeywordTok{:}\AttributeTok{ org.example.calculus{-}i}
+\FunctionTok{version}\KeywordTok{:}\AttributeTok{ }\StringTok{"1.1.0"}
+\end{Highlighting}
+\end{Shaded}
+
+MCF does not operate a global package registry. Implementations MUST NOT
+assume that a short ID is globally unique.
+
+\section{4. YAML profile}\label{4-yaml-profile}
+
+MCF YAML documents and fenced YAML objects use the YAML 1.2 data model
+restricted to JSON-compatible values:
+
+\begin{itemize}
+\tightlist
+\item
+  mapping keys MUST be strings;
+\item
+  duplicate mapping keys are invalid;
+\item
+  custom tags, anchors, aliases, and merge keys are invalid;
+\item
+  non-finite numbers are invalid;
+\item
+  timestamps have no special MCF meaning and SHOULD be quoted strings;
+\item
+  source MUST be UTF-8 without a byte-order mark; and
+\item
+  readers MUST NOT execute or instantiate language-specific YAML
+  objects.
+\end{itemize}
+
+Unknown core fields are invalid unless they occur inside an
+\texttt{extensions} value. Schemas define where \texttt{null} is
+allowed; otherwise a field MUST be omitted rather than set to
+\texttt{null}.
+
+\section{5. Identifiers, paths, and
+references}\label{5-identifiers-paths-and-references}
+
+\subsection{5.1 Identifiers}\label{51-identifiers}
+
+Local identifiers MUST match:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{[a{-}z][a{-}z0{-}9.\_{-}]*}
+\end{Highlighting}
+\end{Shaded}
+
+Chapter and lesson IDs are unique within a course. Activity and question
+IDs are unique within a lesson. Option, matching-item, ordering-item,
+rubric, criterion, and level IDs are unique within their containing
+object. Asset IDs are unique within the package.
+
+IDs SHOULD remain stable when titles or file names change.
+
+\subsection{5.2 Paths}\label{52-paths}
+
+Package paths:
+
+\begin{itemize}
+\tightlist
+\item
+  use forward slashes;
+\item
+  are relative, never absolute;
+\item
+  MUST NOT contain an empty segment, \texttt{.} segment, or \texttt{..}
+  segment;
+\item
+  MUST NOT contain a backslash or NUL;
+\item
+  are resolved case-sensitively; and
+\item
+  MUST resolve to a regular file or declared directory within the
+  package.
+\end{itemize}
+
+A missing referenced local file makes the package invalid. URL
+references are allowed only where the relevant field permits them.
+
+\subsection{5.3 Package references}\label{53-package-references}
+
+A relationship or dependency may identify a package by \texttt{id},
+optional \texttt{version}, and optional \texttt{href}. An \texttt{href}
+may be a relative archive path or an \texttt{https} URL. Network
+resolution is not required for source validation unless explicitly
+requested by the user.
+
+\section{6. Common metadata}\label{6-common-metadata}
+
+The following optional metadata fields may occur on packages, chapters,
+lessons, and activities unless a schema narrows their use:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{description}\KeywordTok{:}\AttributeTok{ }\StringTok{"A first course in calculus."}
+\FunctionTok{authors}\KeywordTok{:}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ }\StringTok{"Example Author"}
+\FunctionTok{license}\KeywordTok{:}\AttributeTok{ CC{-}BY{-}4.0}
+\FunctionTok{subjects}\KeywordTok{:}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ mathematics}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ calculus}
+\FunctionTok{keywords}\KeywordTok{:}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ derivatives}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ rates of change}
+\FunctionTok{level}\KeywordTok{:}
+\AttributeTok{  }\FunctionTok{label}\KeywordTok{:}\AttributeTok{ undergraduate}
+\AttributeTok{  }\FunctionTok{identifier}\KeywordTok{:}\AttributeTok{ first{-}year}
+\FunctionTok{estimated\_duration}\KeywordTok{:}\AttributeTok{ PT45M}
+\FunctionTok{prerequisites}\KeywordTok{:}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ }\FunctionTok{statement}\KeywordTok{:}\AttributeTok{ }\StringTok{"Understand functions and algebra."}
+\FunctionTok{learning\_outcomes}\KeywordTok{:}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ }\FunctionTok{id}\KeywordTok{:}\AttributeTok{ derivative{-}definition}
+\AttributeTok{    }\FunctionTok{statement}\KeywordTok{:}\AttributeTok{ }\StringTok{"Explain a derivative as an instantaneous rate of change."}
+\AttributeTok{    }\FunctionTok{framework}\KeywordTok{:}
+\AttributeTok{      }\FunctionTok{name}\KeywordTok{:}\AttributeTok{ }\StringTok{"Example Mathematics Framework"}
+\AttributeTok{      }\FunctionTok{identifier}\KeywordTok{:}\AttributeTok{ }\StringTok{"CALC.DERIVATIVE.1"}
+\AttributeTok{      }\FunctionTok{uri}\KeywordTok{:}\AttributeTok{ https://example.org/outcomes/CALC.DERIVATIVE.1}
+\end{Highlighting}
+\end{Shaded}
+
+\texttt{subjects} and \texttt{keywords} are non-empty lists of non-empty
+strings. \texttt{level} is either a non-empty string or an object
+containing a human-readable \texttt{label} and optional
+\texttt{identifier} and \texttt{uri}.
+
+\texttt{estimated\_duration} is an ISO 8601 duration string. Calendar
+years and months SHOULD NOT be used because their elapsed length is
+context dependent.
+
+A prerequisite is an object with a required \texttt{statement} and
+optional \texttt{identifier}, \texttt{uri}, and \texttt{package}.
+
+A learning outcome has a required \texttt{statement}, an optional local
+\texttt{id}, and an optional \texttt{framework}. A framework has a
+required \texttt{name} and optional \texttt{identifier} and
+\texttt{uri}. MCF does not define a universal subject, level, or
+curriculum vocabulary.
+
+\section{7. Relationships, dependencies, and
+localization}\label{7-relationships-dependencies-and-localization}
+
+A manifest MAY declare relationships:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{relationships}\KeywordTok{:}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ }\FunctionTok{type}\KeywordTok{:}\AttributeTok{ translation\_of}
+\AttributeTok{    }\FunctionTok{package}\KeywordTok{:}\AttributeTok{ org.example.calculus{-}i}
+\AttributeTok{    }\FunctionTok{version}\KeywordTok{:}\AttributeTok{ }\StringTok{"1.1.0"}
+\AttributeTok{    }\FunctionTok{language}\KeywordTok{:}\AttributeTok{ en{-}CA}
+\AttributeTok{    }\FunctionTok{href}\KeywordTok{:}\AttributeTok{ ../calculus{-}i{-}en.mcf.zip}
+\end{Highlighting}
+\end{Shaded}
+
+Core relationship types are:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{translation\_of};
+\item
+  \texttt{has\_translation};
+\item
+  \texttt{is\_version\_of};
+\item
+  \texttt{has\_version};
+\item
+  \texttt{derived\_from};
+\item
+  \texttt{requires}; and
+\item
+  \texttt{supplements}.
+\end{itemize}
+
+\texttt{package} is required. \texttt{version}, \texttt{language}, and
+\texttt{href} are optional.
+
+Language values MUST be well-formed BCP 47 language tags. Readers MUST
+compare language tags case-insensitively and SHOULD preserve author
+casing. A translated package SHOULD preserve stable IDs for semantically
+corresponding content. Translation does not imply byte-for-byte
+structural identity.
+
+Dependencies use \texttt{requires}. A package validator MUST report
+unresolved required dependencies when validation is performed in a
+closed package set. It MAY report them as unavailable rather than
+invalid during offline validation of one package.
+
+\section{8. Assets, attribution, and
+accessibility}\label{8-assets-attribution-and-accessibility}
+
+A package MAY declare assets:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{assets}\KeywordTok{:}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ }\FunctionTok{id}\KeywordTok{:}\AttributeTok{ velocity{-}video}
+\AttributeTok{    }\FunctionTok{source}\KeywordTok{:}\AttributeTok{ assets/video/velocity.mp4}
+\AttributeTok{    }\FunctionTok{media\_type}\KeywordTok{:}\AttributeTok{ video/mp4}
+\AttributeTok{    }\FunctionTok{title}\KeywordTok{:}\AttributeTok{ }\StringTok{"Velocity demonstration"}
+\AttributeTok{    }\FunctionTok{description}\KeywordTok{:}\AttributeTok{ }\StringTok{"A cart accelerates along a measured track."}
+\AttributeTok{    }\FunctionTok{creator}\KeywordTok{:}\AttributeTok{ }\StringTok{"Example Laboratory"}
+\AttributeTok{    }\FunctionTok{license}\KeywordTok{:}\AttributeTok{ CC{-}BY{-}4.0}
+\AttributeTok{    }\FunctionTok{attribution\_url}\KeywordTok{:}\AttributeTok{ https://example.org/velocity}
+\AttributeTok{    }\FunctionTok{integrity}\KeywordTok{:}\AttributeTok{ sha256{-}BASE64\_VALUE}
+\AttributeTok{    }\FunctionTok{language}\KeywordTok{:}\AttributeTok{ en}
+\AttributeTok{    }\FunctionTok{captions}\KeywordTok{:}
+\AttributeTok{      }\KeywordTok{{-}}\AttributeTok{ }\FunctionTok{source}\KeywordTok{:}\AttributeTok{ assets/captions/velocity{-}en.vtt}
+\AttributeTok{        }\FunctionTok{language}\KeywordTok{:}\AttributeTok{ en}
+\AttributeTok{        }\FunctionTok{kind}\KeywordTok{:}\AttributeTok{ captions}
+\AttributeTok{    }\FunctionTok{transcript}\KeywordTok{:}
+\AttributeTok{      }\FunctionTok{source}\KeywordTok{:}\AttributeTok{ assets/transcripts/velocity.md}
+\AttributeTok{      }\FunctionTok{language}\KeywordTok{:}\AttributeTok{ en}
+\AttributeTok{    }\FunctionTok{audio\_description}\KeywordTok{:}
+\AttributeTok{      }\FunctionTok{source}\KeywordTok{:}\AttributeTok{ assets/audio/velocity{-}description.mp3}
+\AttributeTok{      }\FunctionTok{language}\KeywordTok{:}\AttributeTok{ en}
+\end{Highlighting}
+\end{Shaded}
+
+Required asset fields are \texttt{id} and \texttt{source}.
+\texttt{media\_type} SHOULD be an IANA media type. \texttt{integrity},
+when present, uses Subresource Integrity syntax and MUST match the
+packaged bytes.
+
+Caption entries require \texttt{source}, \texttt{language}, and
+\texttt{kind}. Core kinds are \texttt{captions}, \texttt{subtitles}, and
+\texttt{descriptions}. Transcript and audio-description objects require
+\texttt{source} and MAY declare \texttt{language}.
+
+Every local file referenced by an asset record MUST exist. Asset records
+do not replace Markdown alternative text. An informative image MUST
+still have useful alt text at each use site; decorative images use empty
+alt text.
+
+Rich content may refer to a declared asset as \texttt{asset:ASSET\_ID}
+or use a relative file path. A declared asset enables attribution and
+alternatives to travel with the source.
+
+\section{9. Course, chapter, and lesson
+structures}\label{9-course-chapter-and-lesson-structures}
+
+\subsection{9.1 Course manifest}\label{91-course-manifest}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{mcf}\KeywordTok{:}\AttributeTok{ }\StringTok{"1.1"}
+\FunctionTok{kind}\KeywordTok{:}\AttributeTok{ course}
+\FunctionTok{id}\KeywordTok{:}\AttributeTok{ intro{-}physics}
+\FunctionTok{title}\KeywordTok{:}\AttributeTok{ }\StringTok{"Introduction to Physics"}
+\FunctionTok{language}\KeywordTok{:}\AttributeTok{ en}
+\FunctionTok{version}\KeywordTok{:}\AttributeTok{ }\StringTok{"1.1.0"}
+\FunctionTok{chapters}\KeywordTok{:}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ }\FunctionTok{source}\KeywordTok{:}\AttributeTok{ chapters/motion}
+\end{Highlighting}
+\end{Shaded}
+
+Required course fields are \texttt{mcf}, \texttt{id}, \texttt{title},
+\texttt{language}, and \texttt{chapters}. \texttt{kind} defaults to
+\texttt{course}. Each chapter item contains a \texttt{source} directory
+under \texttt{chapters/}.
+
+\subsection{9.2 Chapter}\label{92-chapter}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{id}\KeywordTok{:}\AttributeTok{ motion}
+\FunctionTok{title}\KeywordTok{:}\AttributeTok{ }\StringTok{"Motion"}
+\FunctionTok{description}\KeywordTok{:}\AttributeTok{ }\StringTok{"Distance, velocity, and acceleration."}
+\FunctionTok{lessons}\KeywordTok{:}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ lessons/01{-}introduction.mcf}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ lessons/02{-}velocity.mcf}
+\end{Highlighting}
+\end{Shaded}
+
+Required fields are \texttt{id}, \texttt{title}, and a non-empty ordered
+\texttt{lessons} list. Lesson paths are relative to the chapter
+directory.
+
+\subsection{9.3 Lesson}\label{93-lesson}
+
+A \texttt{.mcf} lesson is UTF-8 Markdown with YAML frontmatter followed
+by one or more activities:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\CommentTok{{-}{-}{-}}
+\AnnotationTok{id:}\CommentTok{ velocity}
+\AnnotationTok{title:}\CommentTok{ "Velocity"}
+\CommentTok{{-}{-}{-}}
+
+\NormalTok{:::mcf{-}activity}
+\NormalTok{type: notes}
+\NormalTok{id: velocity{-}notes}
+\NormalTok{title: "Understanding velocity"}
+\NormalTok{:::}
+
+\NormalTok{Velocity is displacement over time.}
+
+\NormalTok{:::mcf{-}end}
+\end{Highlighting}
+\end{Shaded}
+
+Required frontmatter fields are \texttt{id} and \texttt{title}. Common
+metadata, \texttt{rubrics}, \texttt{completion}, \texttt{relationships},
+and \texttt{extensions} are optional.
+
+\section{10. Lesson lexical grammar}\label{10-lesson-lexical-grammar}
+
+The following grammar is normative together with the rules below:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{lesson          = frontmatter, separation, activity,}
+\NormalTok{                  \{ separation, activity \}, trailing ;}
+\NormalTok{frontmatter     = delimiter, newline, yaml{-}lines, delimiter, newline ;}
+\NormalTok{activity        = activity{-}open, newline, activity{-}yaml,}
+\NormalTok{                  header{-}close, newline, activity{-}body, activity{-}end ;}
+\NormalTok{activity{-}open   = ":::mcf{-}activity" ;}
+\NormalTok{header{-}close    = ":::" ;}
+\NormalTok{activity{-}end    = ":::mcf{-}end" ;}
+\NormalTok{delimiter       = "{-}{-}{-}" ;}
+\NormalTok{separation      = \{ blank{-}line | comment \} ;}
+\NormalTok{trailing        = \{ blank{-}line | comment \} ;}
+\NormalTok{newline         = LF ;}
+\end{Highlighting}
+\end{Shaded}
+
+Additional rules:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  Lines are normalized from CRLF to LF before parsing. Lone CR is
+  invalid.
+\item
+  The first line MUST be \texttt{-\/-\/-}; leading content and UTF-8
+  BOMs are invalid.
+\item
+  Delimiter and container-marker lines have no leading or trailing
+  characters.
+\item
+  The frontmatter closes at the next exact \texttt{-\/-\/-} line.
+\item
+  The activity header closes at the next exact \texttt{:::} line.
+\item
+  The activity body ends at the next exact \texttt{:::mcf-end} line that
+  is not inside a fenced code block.
+\item
+  CommonMark fenced-code rules determine whether a marker is inside a
+  fence.
+\item
+  Activities cannot nest.
+\item
+  Outside frontmatter and activities, only blank lines and complete HTML
+  comments are permitted. Comments do not carry MCF semantics.
+\item
+  An unterminated frontmatter, activity header, code fence, or activity
+  is invalid.
+\item
+  A literal marker at the start of a body line MUST be placed in a
+  fenced code block or written using a character reference or other
+  semantically equivalent Markdown representation.
+\end{enumerate}
+
+The YAML portions are interpreted using Section 4. Rich-content parsing
+begins only after structural containers and \texttt{mcf-question} fences
+have been identified.
+
+\section{11. Activities}\label{11-activities}
+
+MCF 1.1 activity types are:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{notes}: instructional content;
+\item
+  \texttt{practice}: formative work;
+\item
+  \texttt{assessment}: evaluative work; and
+\item
+  \texttt{assignment}: work intended for learner submission.
+\end{itemize}
+
+Every activity requires \texttt{type} and \texttt{id}; \texttt{title}
+and common metadata are optional.
+
+Practice and assessment activities MAY define:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{randomize}\KeywordTok{:}\AttributeTok{ }\CharTok{true}
+\FunctionTok{question\_pool\_size}\KeywordTok{:}\AttributeTok{ }\DecValTok{5}
+\end{Highlighting}
+\end{Shaded}
+
+\texttt{question\_pool\_size} is a positive integer no greater than the
+number of questions in the activity. Randomization changes delivery
+order, never authored identity or answer semantics.
+
+Assessment activities MAY define \texttt{passing\_score} from 0 through
+1.
+
+Assignment activities require:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{submission}\KeywordTok{:}
+\AttributeTok{  }\FunctionTok{modes}\KeywordTok{:}\AttributeTok{ }\KeywordTok{[}\AttributeTok{text}\KeywordTok{,}\AttributeTok{ file}\KeywordTok{]}
+\end{Highlighting}
+\end{Shaded}
+
+Core submission modes are \texttt{text}, \texttt{file}, and
+\texttt{url}. Optional fields are \texttt{minimum\_files},
+\texttt{maximum\_files}, \texttt{accepted\_media\_types}, and
+\texttt{maximum\_file\_size}. A maximum size is a positive integer byte
+count. An assignment MAY reference a rubric ID and SHOULD set
+\texttt{evaluation:\ manual}.
+
+MCF defines expected submission shape, not upload transport, storage,
+identity, deadlines, or gradebook behavior.
+
+\section{12. Rich content and media}\label{12-rich-content-and-media}
+
+Rich content uses CommonMark-compatible Markdown. Readers MUST support
+paragraphs, headings, emphasis, lists, links, block quotes, fenced code,
+and images. Readers SHOULD support GitHub-style tables.
+
+Math uses \texttt{\$...\$} inline and \texttt{\$\$...\$\$} for display
+math. Readers MUST preserve the TeX source even if they cannot render
+it.
+
+Images use Markdown:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\AlertTok{![Graph](../../../assets/images/graph.svg)}
+\AlertTok{![Graph](asset:graph)}
+\end{Highlighting}
+\end{Shaded}
+
+Audio and video use:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{@}\CommentTok{[}\OtherTok{audio}\CommentTok{](../../../assets/audio/example.mp3 "Example")}
+\NormalTok{@}\CommentTok{[}\OtherTok{video}\CommentTok{](../../../assets/video/example.mp4 "Example")}
+\NormalTok{@}\CommentTok{[}\OtherTok{video}\CommentTok{](asset:velocity{-}video "Velocity demonstration")}
+\NormalTok{@}\CommentTok{[}\OtherTok{video}\CommentTok{](youtube:VIDEO\_ID "Online video")}
+\end{Highlighting}
+\end{Shaded}
+
+The media target is a relative path, declared asset reference, or
+registered provider reference. MCF 1.1 registers only
+\texttt{youtube:VIDEO\_ID}. Unknown provider schemes require an
+extension.
+
+Raw HTML is untrusted rich content. A reader MAY sanitize or omit it and
+MUST NOT execute scripts merely because they occur in MCF source.
+Writers SHOULD prefer portable Markdown.
+
+Media may occur wherever rich content is allowed, including prompts,
+option text, hints, explanations, feedback, rubric descriptions, and
+assignment instructions.
+
+\section{13. Question objects}\label{13-question-objects}
+
+Questions occur in \texttt{mcf-question} fenced blocks:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\InformationTok{\textasciigrave{}\textasciigrave{}\textasciigrave{}mcf{-}question}
+\InformationTok{id: q1}
+\InformationTok{type: multiple\_choice}
+\InformationTok{prompt: "Which quantity includes direction?"}
+\InformationTok{options:}
+\InformationTok{  {-} id: speed}
+\InformationTok{    text: "Speed"}
+\InformationTok{  {-} id: velocity}
+\InformationTok{    text: "Velocity"}
+\InformationTok{    feedback: "Correct: velocity is a vector."}
+\InformationTok{answer: velocity}
+\InformationTok{hint: "Think about vectors."}
+\InformationTok{explanation: "Velocity includes magnitude and direction."}
+\InformationTok{points: 1}
+\InformationTok{required: true}
+\InformationTok{evaluation: automatic}
+\InformationTok{\textasciigrave{}\textasciigrave{}\textasciigrave{}}
+\end{Highlighting}
+\end{Shaded}
+
+The fence content is one YAML mapping. Common required fields are
+\texttt{id}, \texttt{type}, and \texttt{prompt}.
+
+Common optional fields:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{hint};
+\item
+  \texttt{explanation};
+\item
+  \texttt{points}, a non-negative number defaulting to \texttt{1};
+\item
+  \texttt{required}, a boolean defaulting to \texttt{true};
+\item
+  \texttt{evaluation};
+\item
+  \texttt{learning\_outcomes}, a list of local outcome IDs; and
+\item
+  \texttt{extensions}.
+\end{itemize}
+
+\texttt{prompt}, \texttt{hint}, \texttt{explanation}, option
+\texttt{text}, and \texttt{feedback} are rich-content strings. A block
+scalar is recommended for multiline content.
+
+Evaluation modes are:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{automatic}: evaluated from an objective answer;
+\item
+  \texttt{manual}: evaluated by a person or external process;
+\item
+  \texttt{completion}: evaluated only against response-completion
+  requirements; and
+\item
+  \texttt{ungraded}: collected without correctness or completion
+  evaluation.
+\end{itemize}
+
+Default evaluation is \texttt{automatic} for objective types,
+\texttt{manual} for \texttt{essay}, \texttt{ungraded} for
+\texttt{open\_response}, and \texttt{manual} for assignment submissions.
+
+\section{14. Question types}\label{14-question-types}
+
+\subsection{14.1 Multiple choice}\label{141-multiple-choice}
+
+\texttt{multiple\_choice} requires at least two options and
+\texttt{answer}, which is one option ID. Option IDs are unique. An
+option requires \texttt{id} and \texttt{text} and MAY include
+\texttt{feedback}.
+
+\subsection{14.2 Multiple select}\label{142-multiple-select}
+
+\texttt{multiple\_select} requires at least two options and a non-empty,
+duplicate-free \texttt{answer} list containing option IDs. Answer order
+is insignificant.
+
+\texttt{scoring} is \texttt{exact} or \texttt{partial}, defaulting to
+\texttt{exact}. Exact scoring awards all points only when selected IDs
+equal answer IDs.
+
+Partial scoring is:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{max(0, correct\_selected / correct\_total}
+\NormalTok{       {-} incorrect\_selected / incorrect\_total) * points}
+\end{Highlighting}
+\end{Shaded}
+
+When there are no incorrect options, the second fraction is zero. A
+reader MUST not round the result except for display.
+
+\subsection{14.3 True/false}\label{143-truefalse}
+
+\texttt{true\_false} requires a boolean \texttt{answer}.
+
+\subsection{14.4 Numeric}\label{144-numeric}
+
+\texttt{numeric} requires a numeric \texttt{answer}. It MAY define:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{unit}\KeywordTok{:}\AttributeTok{ m/s}
+\FunctionTok{tolerance}\KeywordTok{:}
+\AttributeTok{  }\FunctionTok{absolute}\KeywordTok{:}\AttributeTok{ }\FloatTok{0.1}
+\AttributeTok{  }\FunctionTok{relative}\KeywordTok{:}\AttributeTok{ }\FloatTok{0.01}
+\end{Highlighting}
+\end{Shaded}
+
+As a shorthand, \texttt{tolerance} MAY be a non-negative number and
+means absolute tolerance.
+
+A response is correct when either enabled test succeeds:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{absolute: abs(response {-} answer) \textless{}= absolute}
+\NormalTok{relative: abs(response {-} answer) \textless{}= relative * abs(answer)}
+\end{Highlighting}
+\end{Shaded}
+
+If both are present, satisfying either is sufficient. When the answer is
+zero, relative tolerance alone is invalid. Default absolute tolerance is
+zero.
+
+\texttt{unit} is a trimmed, case-sensitive expected label. MCF 1.1 does
+not define unit conversion. A reader MUST NOT treat a numerically equal
+response with a different supplied unit as correct unless an extension
+defines conversion.
+
+\subsection{14.5 Short answer}\label{145-short-answer}
+
+\texttt{short\_answer} requires exactly one of:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{answer}\KeywordTok{:}\AttributeTok{ }\StringTok{"MCF"}
+\end{Highlighting}
+\end{Shaded}
+
+or:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{answers}\KeywordTok{:}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ }\StringTok{"MCF"}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ }\StringTok{"Modular Curriculum Format"}
+\end{Highlighting}
+\end{Shaded}
+
+An answer matches when it matches any accepted answer after
+normalization:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{normalization}\KeywordTok{:}
+\AttributeTok{  }\FunctionTok{trim}\KeywordTok{:}\AttributeTok{ }\CharTok{true}
+\AttributeTok{  }\FunctionTok{case\_sensitive}\KeywordTok{:}\AttributeTok{ }\CharTok{false}
+\AttributeTok{  }\FunctionTok{collapse\_whitespace}\KeywordTok{:}\AttributeTok{ }\CharTok{false}
+\AttributeTok{  }\FunctionTok{unicode}\KeywordTok{:}\AttributeTok{ NFC}
+\end{Highlighting}
+\end{Shaded}
+
+Defaults are: trim is true, case sensitivity is false, whitespace
+collapsing is false, and Unicode normalization is NFC. Allowed Unicode
+values are \texttt{NFC}, \texttt{NFD}, \texttt{NFKC}, \texttt{NFKD}, and
+\texttt{none}.
+
+\subsection{14.6 Essay}\label{146-essay}
+
+\texttt{essay} represents manually evaluated extended writing. It MUST
+NOT define an objective answer. It MAY reference a rubric and MAY define
+completion requirements from Section 14.7. Default evaluation is
+\texttt{manual}.
+
+\subsection{14.7 Open response}\label{147-open-response}
+
+\texttt{open\_response} represents a reflection, survey response,
+prediction, journal entry, or other response without an objectively
+correct answer. It MUST NOT define an answer or rubric.
+
+It MAY define:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{minimum\_words};
+\item
+  \texttt{minimum\_sentences};
+\item
+  \texttt{keywords}; and
+\item
+  \texttt{minimum\_keywords}.
+\end{itemize}
+
+These are completion conditions only. If any condition is present,
+evaluation defaults to \texttt{completion}; otherwise it defaults to
+\texttt{ungraded}.
+
+For both \texttt{essay} and \texttt{open\_response}, word, sentence, and
+keyword counting MUST follow the conformance algorithm:
+
+\begin{enumerate}
+\def\labelenumi{\arabic{enumi}.}
+\tightlist
+\item
+  normalize text to Unicode NFC;
+\item
+  replace Markdown syntax characters with spaces while retaining text;
+\item
+  split words at Unicode whitespace and punctuation;
+\item
+  discard empty tokens;
+\item
+  compare keywords using Unicode case folding; and
+\item
+  count a sentence when a non-empty run ends in \texttt{.}, \texttt{!},
+  or \texttt{?}.
+\end{enumerate}
+
+Implementations MAY display richer language-aware estimates but
+conformance results use this algorithm.
+
+\subsection{14.8 Matching}\label{148-matching}
+
+\texttt{matching} requires at least two \texttt{premises}, at least two
+\texttt{responses}, and an \texttt{answer} mapping from every premise ID
+to one response ID:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{type}\KeywordTok{:}\AttributeTok{ matching}
+\FunctionTok{prompt}\KeywordTok{:}\AttributeTok{ }\StringTok{"Match each term."}
+\FunctionTok{premises}\KeywordTok{:}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ }\FunctionTok{id}\KeywordTok{:}\AttributeTok{ velocity}
+\AttributeTok{    }\FunctionTok{text}\KeywordTok{:}\AttributeTok{ }\StringTok{"Velocity"}
+\FunctionTok{responses}\KeywordTok{:}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ }\FunctionTok{id}\KeywordTok{:}\AttributeTok{ vector}
+\AttributeTok{    }\FunctionTok{text}\KeywordTok{:}\AttributeTok{ }\StringTok{"Magnitude and direction"}
+\FunctionTok{answer}\KeywordTok{:}
+\AttributeTok{  }\FunctionTok{velocity}\KeywordTok{:}\AttributeTok{ vector}
+\FunctionTok{scoring}\KeywordTok{:}\AttributeTok{ partial}
+\FunctionTok{reuse\_responses}\KeywordTok{:}\AttributeTok{ }\CharTok{false}
+\end{Highlighting}
+\end{Shaded}
+
+Premise and response IDs are unique within their respective lists.
+\texttt{reuse\_responses} defaults to false. When false, answer response
+IDs cannot repeat. Exact scoring requires every pair to match. Partial
+scoring awards \texttt{correct\_pairs\ /\ total\_pairs\ *\ points}.
+
+\subsection{14.9 Ordering}\label{149-ordering}
+
+\texttt{ordering} requires at least two items and an \texttt{answer}
+list containing every item ID exactly once:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{type}\KeywordTok{:}\AttributeTok{ ordering}
+\FunctionTok{prompt}\KeywordTok{:}\AttributeTok{ }\StringTok{"Order the steps."}
+\FunctionTok{items}\KeywordTok{:}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ }\FunctionTok{id}\KeywordTok{:}\AttributeTok{ simplify}
+\AttributeTok{    }\FunctionTok{text}\KeywordTok{:}\AttributeTok{ }\StringTok{"Simplify."}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ }\FunctionTok{id}\KeywordTok{:}\AttributeTok{ limit}
+\AttributeTok{    }\FunctionTok{text}\KeywordTok{:}\AttributeTok{ }\StringTok{"Take the limit."}
+\FunctionTok{answer}\KeywordTok{:}\AttributeTok{ }\KeywordTok{[}\AttributeTok{simplify}\KeywordTok{,}\AttributeTok{ limit}\KeywordTok{]}
+\FunctionTok{scoring}\KeywordTok{:}\AttributeTok{ partial}
+\end{Highlighting}
+\end{Shaded}
+
+Exact scoring requires the complete order. Partial scoring awards
+\texttt{correct\_positions\ /\ total\_items\ *\ points}.
+
+\section{15. Feedback and scoring}\label{15-feedback-and-scoring}
+
+\texttt{hint} is guidance available before correctness is known.
+\texttt{explanation} explains the authored answer or evaluation intent.
+Option or item \texttt{feedback} is associated with that response.
+
+Implementations choose when feedback is displayed, but MUST preserve its
+association and MUST NOT present feedback attached to an unselected
+option as though the learner selected it.
+
+Points are authored weights, not gradebook records. An activity score
+is:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\NormalTok{sum(question earned points) / sum(question available points)}
+\end{Highlighting}
+\end{Shaded}
+
+Questions with \texttt{points:\ 0} do not affect the denominator. An
+activity with zero available points has no numeric score. Manual or
+pending evaluations prevent a final activity score unless the
+implementation clearly reports a provisional score.
+
+\section{16. Rubrics}\label{16-rubrics}
+
+Rubrics may be declared in a package manifest or lesson frontmatter:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{rubrics}\KeywordTok{:}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ }\FunctionTok{id}\KeywordTok{:}\AttributeTok{ mathematical{-}explanation}
+\AttributeTok{    }\FunctionTok{title}\KeywordTok{:}\AttributeTok{ }\StringTok{"Mathematical explanation"}
+\AttributeTok{    }\FunctionTok{criteria}\KeywordTok{:}
+\AttributeTok{      }\KeywordTok{{-}}\AttributeTok{ }\FunctionTok{id}\KeywordTok{:}\AttributeTok{ correctness}
+\AttributeTok{        }\FunctionTok{description}\KeywordTok{:}\AttributeTok{ }\StringTok{"The mathematics is correct."}
+\AttributeTok{        }\FunctionTok{levels}\KeywordTok{:}
+\AttributeTok{          }\KeywordTok{{-}}\AttributeTok{ }\FunctionTok{id}\KeywordTok{:}\AttributeTok{ complete}
+\AttributeTok{            }\FunctionTok{description}\KeywordTok{:}\AttributeTok{ }\StringTok{"Correct and fully justified."}
+\AttributeTok{            }\FunctionTok{points}\KeywordTok{:}\AttributeTok{ }\DecValTok{4}
+\AttributeTok{          }\KeywordTok{{-}}\AttributeTok{ }\FunctionTok{id}\KeywordTok{:}\AttributeTok{ partial}
+\AttributeTok{            }\FunctionTok{description}\KeywordTok{:}\AttributeTok{ }\StringTok{"Mostly correct."}
+\AttributeTok{            }\FunctionTok{points}\KeywordTok{:}\AttributeTok{ }\DecValTok{2}
+\AttributeTok{          }\KeywordTok{{-}}\AttributeTok{ }\FunctionTok{id}\KeywordTok{:}\AttributeTok{ insufficient}
+\AttributeTok{            }\FunctionTok{description}\KeywordTok{:}\AttributeTok{ }\StringTok{"Substantial errors."}
+\AttributeTok{            }\FunctionTok{points}\KeywordTok{:}\AttributeTok{ }\DecValTok{0}
+\end{Highlighting}
+\end{Shaded}
+
+A rubric requires \texttt{id}, \texttt{title}, and at least one
+criterion. A criterion requires \texttt{id}, \texttt{description}, and
+at least two levels. A level requires \texttt{id}, \texttt{description},
+and non-negative \texttt{points}.
+
+Within one criterion, level points MUST be unique. A rubric score is the
+sum of the selected level points, at most one level per criterion. MCF
+defines the rubric and calculation, not reviewer identity, comments,
+moderation, or storage.
+
+A question or assignment refers to a rubric by local ID. Every reference
+MUST resolve in the nearest lesson scope or package scope; lesson
+rubrics shadow package rubrics with the same ID.
+
+\section{17. Completion rules}\label{17-completion-rules}
+
+Completion rules express author intent, never learner state:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{completion}\KeywordTok{:}
+\AttributeTok{  }\FunctionTok{all}\KeywordTok{:}
+\AttributeTok{    }\KeywordTok{{-}}\AttributeTok{ }\FunctionTok{activity}\KeywordTok{:}\AttributeTok{ introduction{-}notes}
+\AttributeTok{      }\FunctionTok{requirement}\KeywordTok{:}\AttributeTok{ viewed}
+\AttributeTok{    }\KeywordTok{{-}}\AttributeTok{ }\FunctionTok{activity}\KeywordTok{:}\AttributeTok{ derivative{-}practice}
+\AttributeTok{      }\FunctionTok{requirement}\KeywordTok{:}\AttributeTok{ attempted}
+\AttributeTok{    }\KeywordTok{{-}}\AttributeTok{ }\FunctionTok{activity}\KeywordTok{:}\AttributeTok{ derivative{-}assessment}
+\AttributeTok{      }\FunctionTok{requirement}\KeywordTok{:}\AttributeTok{ passed}
+\AttributeTok{      }\FunctionTok{minimum\_score}\KeywordTok{:}\AttributeTok{ }\FloatTok{0.7}
+\end{Highlighting}
+\end{Shaded}
+
+A completion expression contains exactly one of \texttt{all} or
+\texttt{any}, each a non-empty list of conditions. Nested expressions
+are allowed to a maximum depth of eight.
+
+A condition identifies one \texttt{activity} or \texttt{question} and
+one requirement:
+
+\begin{itemize}
+\tightlist
+\item
+  \texttt{viewed};
+\item
+  \texttt{attempted};
+\item
+  \texttt{answered};
+\item
+  \texttt{submitted};
+\item
+  \texttt{passed}; or
+\item
+  \texttt{manually\_marked\_complete}.
+\end{itemize}
+
+\texttt{minimum\_score} is from 0 through 1 and is allowed only with
+\texttt{passed}. The target ID MUST resolve within the containing
+lesson, module, or course scope.
+
+The format does not define event collection, learner identity, progress
+storage, unlocking, deadlines, overrides, or synchronization.
+
+\section{18. Question banks}\label{18-question-banks}
+
+A question-bank entry is a YAML mapping:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{id}\KeywordTok{:}\AttributeTok{ calculus{-}basics}
+\FunctionTok{title}\KeywordTok{:}\AttributeTok{ }\StringTok{"Calculus basics"}
+\FunctionTok{questions}\KeywordTok{:}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ }\FunctionTok{id}\KeywordTok{:}\AttributeTok{ limit{-}001}
+\AttributeTok{    }\FunctionTok{type}\KeywordTok{:}\AttributeTok{ numeric}
+\AttributeTok{    }\FunctionTok{prompt}\KeywordTok{:}\AttributeTok{ }\StringTok{"Evaluate the limit."}
+\AttributeTok{    }\FunctionTok{answer}\KeywordTok{:}\AttributeTok{ }\DecValTok{2}
+\end{Highlighting}
+\end{Shaded}
+
+Required fields are \texttt{id}, \texttt{title}, and a non-empty
+\texttt{questions} list. Questions use the same objects as
+\texttt{mcf-question} fences.
+
+An activity can reference bank questions:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\InformationTok{\textasciigrave{}\textasciigrave{}\textasciigrave{}mcf{-}question{-}ref}
+\InformationTok{bank: org.example.calculus{-}basics}
+\InformationTok{question: limit{-}001}
+\InformationTok{\textasciigrave{}\textasciigrave{}\textasciigrave{}}
+\end{Highlighting}
+\end{Shaded}
+
+\texttt{bank} identifies a declared \texttt{requires} relationship or a
+question-bank package available in the package set. \texttt{question} is
+the stable bank-local ID.
+
+References are resolved before randomization. Readers MUST preserve the
+bank and question identities in normalized models and diagnostics. An
+unresolved reference is invalid during closed-set validation.
+
+\section{19. Extensions}\label{19-extensions}
+
+MCF 1.1 supports namespaced extensions without allowing them to redefine
+core meaning:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{extensions}\KeywordTok{:}
+\AttributeTok{  }\FunctionTok{org.example.geogebra}\KeywordTok{:}
+\AttributeTok{    }\FunctionTok{required}\KeywordTok{:}\AttributeTok{ }\CharTok{false}
+\AttributeTok{    }\FunctionTok{data}\KeywordTok{:}
+\AttributeTok{      }\FunctionTok{source}\KeywordTok{:}\AttributeTok{ assets/constructions/triangle.ggb}
+\end{Highlighting}
+\end{Shaded}
+
+Extension keys MUST be lowercase reverse-domain names with at least
+three dot-separated segments. An extension value requires
+\texttt{required} and \texttt{data}.
+
+A reader:
+
+\begin{itemize}
+\tightlist
+\item
+  MUST preserve unknown extensions when performing a lossless round
+  trip;
+\item
+  MAY ignore an unknown extension with \texttt{required:\ false} after
+  reporting an informational diagnostic;
+\item
+  MUST stop semantic processing of the containing object and report
+  \texttt{MCF\_EXTENSION\_REQUIRED\_UNSUPPORTED} for an unknown required
+  extension; and
+\item
+  MUST NOT allow an extension to change validation or meaning of core
+  fields.
+\end{itemize}
+
+Executable extension content remains subject to the security rules.
+
+\section{20. Capability declarations}\label{20-capability-declarations}
+
+An implementation MAY publish a capability document:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{mcf\_capabilities}\KeywordTok{:}\AttributeTok{ }\StringTok{"1.1"}
+\FunctionTok{implementation}\KeywordTok{:}
+\AttributeTok{  }\FunctionTok{name}\KeywordTok{:}\AttributeTok{ Example Reader}
+\AttributeTok{  }\FunctionTok{version}\KeywordTok{:}\AttributeTok{ }\StringTok{"2.0.0"}
+\FunctionTok{mcf\_versions}\KeywordTok{:}\AttributeTok{ }\KeywordTok{[}\StringTok{"1.1"}\KeywordTok{]}
+\FunctionTok{conformance}\KeywordTok{:}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ validator}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ reader}
+\FunctionTok{package\_kinds}\KeywordTok{:}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ course}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ module}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ lesson}
+\FunctionTok{question\_types}\KeywordTok{:}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ multiple\_choice}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ numeric}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ open\_response}
+\FunctionTok{features}\KeywordTok{:}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ archive}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ accessibility\_assets}
+\FunctionTok{extensions}\KeywordTok{:}
+\AttributeTok{  }\KeywordTok{{-}}\AttributeTok{ org.example.geogebra}
+\end{Highlighting}
+\end{Shaded}
+
+A capability declaration reports support; it does not change package
+validity. Advertising a conformance class asserts support for all
+mandatory behavior of that class and version. Partial implementations
+MUST list concrete capabilities and MUST NOT claim full conformance.
+
+\section{21. Archive convention}\label{21-archive-convention}
+
+The standard archive suffix is \texttt{.mcf.zip}. The ZIP root contains
+\texttt{manifest.yaml} directly.
+
+Archive entries:
+
+\begin{itemize}
+\tightlist
+\item
+  use UTF-8 names and forward slashes;
+\item
+  MUST satisfy Section 5 paths;
+\item
+  MUST NOT be absolute, duplicated, encrypted, symlinks, hard links,
+  devices, sockets, or other special files;
+\item
+  MUST NOT escape the extraction root after normalization;
+\item
+  MUST have matching local-header and central-directory names; and
+\item
+  MUST be rejected if their declared or actual expansion exceeds an
+  implementation\textquotesingle s documented resource limits.
+\end{itemize}
+
+Readers MUST validate paths before extraction. Implementations SHOULD
+process archives without writing untrusted entries to disk and SHOULD
+document limits for entry count, individual size, total expanded size,
+and compression ratio.
+
+Archive entry order has no semantic meaning. Source ordering remains
+declarative.
+
+\section{22. Security and trust}\label{22-security-and-trust}
+
+Valid MCF source is not automatically trusted content.
+
+Readers and compilers:
+
+\begin{itemize}
+\tightlist
+\item
+  MUST prevent package-root escape;
+\item
+  MUST NOT execute raw HTML scripts, embedded code, SVG scripts, or
+  extensions by default;
+\item
+  MUST treat \texttt{javascript:}, \texttt{data:text/html},
+  \texttt{file:}, and equivalent active URI schemes as unsafe;
+\item
+  MUST sanitize generated HTML;
+\item
+  MUST require an explicit user or administrator policy before fetching
+  remote resources;
+\item
+  MUST bound YAML nesting, archive expansion, file sizes, and parser
+  work; and
+\item
+  SHOULD verify declared integrity before using an asset.
+\end{itemize}
+
+An implementation MAY reject content according to a stricter security
+policy. It MUST distinguish a source-invalid diagnostic from a policy
+rejection.
+
+\section{23. Validation and error
+reporting}\label{23-validation-and-error-reporting}
+
+A valid MCF 1.1 package has:
+
+\begin{itemize}
+\tightlist
+\item
+  valid YAML under Section 4;
+\item
+  the required layout and fields for its package kind;
+\item
+  resolvable and safe local paths;
+\item
+  valid BCP 47 languages and declared metadata;
+\item
+  valid lesson grammar;
+\item
+  supported core activity and question types;
+\item
+  unique, well-formed IDs;
+\item
+  valid type-specific answers and scoring;
+\item
+  resolved local rubrics, completion targets, assets, and closed-set
+  references;
+\item
+  valid extension declarations; and
+\item
+  a manifest whose declared order is preserved.
+\end{itemize}
+
+Diagnostics have:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{code}\KeywordTok{:}\AttributeTok{ MCF\_QUESTION\_DUPLICATE\_OPTION\_ID}
+\FunctionTok{severity}\KeywordTok{:}\AttributeTok{ error}
+\FunctionTok{message}\KeywordTok{:}\AttributeTok{ }\StringTok{"Option ID \textquotesingle{}a\textquotesingle{} occurs more than once."}
+\FunctionTok{file}\KeywordTok{:}\AttributeTok{ chapters/test/lessons/test.mcf}
+\FunctionTok{line}\KeywordTok{:}\AttributeTok{ }\DecValTok{14}
+\FunctionTok{column}\KeywordTok{:}\AttributeTok{ }\DecValTok{3}
+\FunctionTok{object\_id}\KeywordTok{:}\AttributeTok{ q1}
+\end{Highlighting}
+\end{Shaded}
+
+\texttt{code} and \texttt{severity} are portable. Message wording and
+source location precision are implementation-specific. Core error codes
+are defined in \texttt{conformance/error-codes.yaml}.
+
+Severity values are \texttt{error}, \texttt{warning}, and \texttt{info}.
+A package is invalid when one or more \texttt{error} diagnostics are
+produced.
+
+\section{24. Conformance classes}\label{24-conformance-classes}
+
+\subsection{24.1 Validator}\label{241-validator}
+
+A conforming validator MUST parse every core package kind, apply every
+normative validation rule, and emit applicable standard error codes. It
+need not render content.
+
+\subsection{24.2 Reader}\label{242-reader}
+
+A conforming reader MUST perform validator behavior, preserve ordering
+and identity, expose all core semantic fields, and avoid silently
+discarding unsupported required content.
+
+\subsection{24.3 Writer}\label{243-writer}
+
+A conforming writer MUST produce valid source, stable non-conflicting
+IDs, deterministic ordering, declared dependencies, and lossless
+preservation of unknown optional extensions when editing existing
+content.
+
+\subsection{24.4 Package reader}\label{244-package-reader}
+
+A conforming package reader MUST safely process directory and
+\texttt{.mcf.zip} packages, enforce Section 21, and provide identical
+source semantics for both.
+
+\subsection{24.5 Full implementation}\label{245-full-implementation}
+
+A full implementation satisfies validator, reader, writer, and
+package-reader requirements. Rendering, compilation, or learner-state
+support is not required for full format conformance.
+
+\section{25. Canonical conformance
+materials}\label{25-canonical-conformance-materials}
+
+The repository\textquotesingle s \texttt{fixtures/valid},
+\texttt{fixtures/invalid}, schemas, error catalog, and suite manifest
+are normative conformance materials. When prose, schema, and fixture
+behavior appear to conflict, implementations MUST report the conflict;
+the normative specification text controls until the repository is
+corrected.
+
+Schemas validate data shape. Rules involving file resolution, uniqueness
+across files, Markdown structure, scoring, security policy, or reference
+graphs require semantic validation.
+
+\section{26. Out of scope}\label{26-out-of-scope}
+
+MCF 1.1 does not define:
+
+\begin{itemize}
+\tightlist
+\item
+  generated HTML, CSS, JavaScript, or compiler output;
+\item
+  visual themes or interaction design;
+\item
+  learner accounts or identity;
+\item
+  stored responses, progress, attempts, or grades;
+\item
+  classrooms, rosters, gradebooks, or institutional roles;
+\item
+  deadlines assigned to particular learners or cohorts;
+\item
+  analytics, recommendations, notifications, or payments;
+\item
+  certificates or badges;
+\item
+  synchronization or cloud storage;
+\item
+  AI tutor behavior;
+\item
+  code execution or laboratory simulation runtimes; or
+\item
+  accessibility conformance of a particular rendered application.
+\end{itemize}
+
+MCF carries portable author intent. Implementations control delivery and
+operations.
+
+\end{document}

@@ -1,0 +1,43 @@
+suite: mcf-1.1
+specification: spec/MCF.md
+error_catalog: conformance/error-codes.yaml
+valid:
+  - path: courses/minimal
+    description: "Smallest useful MCF 1.1 course."
+  - path: courses/feature-showcase
+    description: "MCF 1.1 course exercising core capabilities."
+  - path: courses/calculus-i
+    description: "Comprehensive MCF 1.1 reference course."
+  - path: fixtures/valid/module
+    description: "Standalone module package."
+  - path: fixtures/valid/lesson
+    description: "Standalone lesson package."
+  - path: fixtures/valid/question-bank
+    description: "Standalone reusable question bank."
+  - path: fixtures/valid/asset-collection
+    description: "Standalone attributed asset collection."
+invalid:
+  - path: fixtures/invalid/unsupported-version
+    expected:
+      - MCF_VERSION_UNSUPPORTED
+  - path: fixtures/invalid/missing-title
+    expected:
+      - MCF_SCHEMA_INVALID
+  - path: fixtures/invalid/path-traversal
+    expected:
+      - MCF_PATH_TRAVERSAL
+  - path: fixtures/invalid/duplicate-option
+    expected:
+      - MCF_QUESTION_DUPLICATE_OPTION_ID
+  - path: fixtures/invalid/invalid-answer-reference
+    expected:
+      - MCF_QUESTION_ANSWER_REFERENCE_INVALID
+  - path: fixtures/invalid/malformed-activity
+    expected:
+      - MCF_ACTIVITY_UNTERMINATED
+  - path: fixtures/invalid/unresolved-rubric
+    expected:
+      - MCF_RUBRIC_REFERENCE_UNRESOLVED
+  - path: fixtures/invalid/invalid-extension-name
+    expected:
+      - MCF_EXTENSION_NAME_INVALID

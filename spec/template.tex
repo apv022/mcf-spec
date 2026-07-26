@@ -1,0 +1,43 @@
+% Publication template for the normative spec/MCF.md source.
+% spec/MCF.tex and spec/MCF.pdf are generated; do not edit them.
+\documentclass[11pt]{article}
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{longtable,booktabs,array}
+\usepackage{fancyvrb}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{enumitem}
+\providecommand{\tightlist}{%
+  \setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}
+$if(highlighting-macros)$
+$highlighting-macros$
+$endif$
+\definecolor{mcfblue}{HTML}{244A7C}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=mcfblue,
+  urlcolor=mcfblue,
+  pdftitle={Modular Curriculum Format (MCF) 1.1}
+}
+\setlist{nosep}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlength{\emergencystretch}{3em}
+\setcounter{secnumdepth}{-\maxdimen}
+\title{\textbf{Modular Curriculum Format (MCF) 1.1}}
+\author{MCF Project}
+\date{26 July 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\newpage
+
+$body$
+
+\end{document}

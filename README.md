@@ -1,91 +1,130 @@
 # MCF — Modular Curriculum Format
 
-MCF is an open, human-readable source format for portable courses. It defines how course structure, lessons, educational activities, questions, and local assets are represented without binding that content to a particular compiler, learning platform, runtime, or visual design.
+MCF is an open, human-readable source format for portable educational content.
+It defines course structure, lessons, activities, questions, assignments,
+rubrics, completion intent, reusable packages, and local assets without binding
+content to a compiler, learning platform, runtime, or visual design.
 
 This repository is the canonical home of:
 
-- the **MCF 1.0 specification** in Markdown and PDF;
-- machine-readable schemas and conformance fixtures;
-- a comprehensive **Calculus I** reference course;
-- minimal and feature-focused example courses for implementation authors.
+- the current MCF 1.1 specification;
+- machine-readable schemas for the current specification;
+- a canonical conformance suite and stable diagnostic codes;
+- a comprehensive Calculus I reference course; and
+- minimal, feature-focused, and package-kind examples.
 
 ## Start here
 
-- [MCF 1.0 specification](spec/MCF-1.0.md)
-- [MCF 1.0 PDF](spec/MCF-1.0.pdf)
-- [Course authoring quick start](docs/course-authoring.md)
-- [MCF ecosystem and implementation boundaries](docs/ecosystem.md)
-- [Conformance fixtures](fixtures/README.md)
+- [MCF 1.1 specification](spec/MCF.md)
+- [MCF 1.1 PDF](spec/MCF.pdf)
+- [Course authoring guide](docs/course-authoring.md)
+- [Ecosystem and implementation boundaries](docs/ecosystem.md)
+- [Conformance suite](fixtures/README.md)
+- [MCF 1.1 schemas](schemas/README.md)
 
-## Ecosystem
+## Version status
 
-| Project | Role | Status |
-|---|---|---|
-| `mcf-spec` | Canonical standard, schemas, fixtures, examples, and reference courses | MCF 1.0 current |
-| [`mcf-npm`](https://github.com/apv022/mcf-npm) | TypeScript/Node reference compiler and offline static course reader | Implemented |
-| [`mcf-python`](https://github.com/apv022/mcf-python) | Independent Python compiler with validation, static compilation, and parity tooling | Implemented |
-| Theoria Core | Browser-only React PWA for studying, authoring, importing, validating, compiling, previewing, and exporting MCF courses | In active development |
+| Component | Status |
+|---|---|
+| MCF 1.1 | Current source-format specification |
+| `mcf-npm` | Reference compiler and static reader; 1.1 adoption pending |
+| `mcf-python` | Independent compiler and static reader; 1.1 adoption pending |
+| Theoria Core | Built browser PWA prototype; 1.1 adoption pending |
 
-The specification controls the **source contract**. Implementations control their own rendering, storage, navigation, progress tracking, packaging, and presentation behavior.
+Implementations must not claim 1.1 conformance until they support the applicable
+1.1 conformance class.
 
-Theoria Core is an MCF reader and writer, not part of the MCF standard itself. Its browser storage, PWA behavior, authoring interface, and compiled theme are implementation choices.
+## MCF 1.1 capabilities
+
+MCF 1.1 adds:
+
+- formal grammar, schemas, diagnostics, and conformance classes;
+- educational metadata and standards-aligned learning outcomes;
+- open responses, matching, ordering, richer short-answer and numeric semantics;
+- deterministic partial scoring and response-specific feedback;
+- assignments, reusable rubrics, and portable completion rules;
+- asset attribution, integrity, captions, transcripts, and audio descriptions;
+- BCP 47 localization and package relationships;
+- course, module, lesson, question-bank, and asset-collection packages;
+- reusable question references and standard `.mcf.zip` archives;
+- namespaced extensions and implementation capability declarations; and
+- archive, URI, active-content, and remote-resource security requirements.
+
+MCF continues to exclude accounts, stored learner records, gradebooks, analytics,
+themes, certificates, synchronization, and compiler output.
 
 ## Repository layout
 
 ```text
 mcf-spec/
 ├── spec/
-│   ├── MCF-1.0.md
-│   └── MCF-1.0.pdf
+│   ├── MCF.md
+│   ├── MCF.tex
+│   └── MCF.pdf
 ├── schemas/
+│   ├── manifest.schema.json
+│   └── ...
+├── conformance/
+│   ├── error-codes.yaml
+│   └── suite.yaml
 ├── courses/
 │   ├── calculus-i/
 │   ├── minimal/
 │   └── feature-showcase/
 ├── fixtures/
+│   ├── valid/
 │   └── invalid/
+├── scripts/
 └── docs/
 ```
 
-## Validate and compile the courses
+## Validate the canonical corpus
 
-Using the Node reference compiler:
-
-```bash
-npx mcf-npm validate courses/calculus-i
-npx mcf-npm compile courses/calculus-i --output ./compiled-courses
-```
-
-During local development of `mcf-npm`:
+Install the small development dependency set and run:
 
 ```bash
-node ../mcf-npm/dist/src/cli.js validate courses/calculus-i
-node ../mcf-npm/dist/src/cli.js compile courses/calculus-i --output ./compiled-courses
+python3 -m pip install -r requirements-dev.txt
+make check
 ```
 
-The same source courses are also intended to validate and compile through `mcf-python` and to import into Theoria Core. Consult each implementation repository for its current installation and CLI instructions.
+Validate one package:
 
-## Calculus I reference course
+```bash
+python3 scripts/check_conformance.py courses/feature-showcase
+```
 
-The reference course contains 18 lessons across six chapters:
+The repository runner is an auditable conformance smoke runner. The normative
+requirements remain the specification, schemas, fixtures, and error catalog
+together.
 
-1. Functions and models
-2. Limits and continuity
-3. Derivatives
-4. Applications of derivatives
-5. Integrals
-6. Applications and synthesis
+The current `mcf-npm`, `mcf-python`, and Theoria Core releases have not yet
+adopted MCF 1.1. Their migration should be measured against this repository's
+suite.
 
-It exercises notes, practice, assessments, all six MCF 1.0 question types, essay completion requirements, LaTeX, tables, code blocks, local images, links, and a YouTube provider reference.
+## Reference content
 
-## Status and scope
+The Calculus I course contains 18 lessons across six chapters. It exercises the
+course structure, rich content, assessments, metadata, and asset declarations.
 
-MCF 1.0 is the current stable major version of the source-format standard. Current implementation work does not change the normative format unless the specification, schemas, and conformance fixtures are deliberately revised together.
+The feature showcase is the compact 1.1 language demonstration. It includes all
+nine question types, richer answer semantics, completion rules, a rubric, an
+assignment, accessibility-aware assets, math, tables, and code.
 
-Labs, simulations, interactive diagrams, coding sandboxes, speech activities, music-specific activities, and a vendor-extension mechanism are intentionally deferred to a future specification version.
+## Specification publishing
+
+Markdown is the normative editable source. The TeX and PDF editions are
+reproducible publication artifacts:
+
+```bash
+make spec
+```
+
+The build requires Pandoc and a TeX engine. Generated files identify their
+source and must not be edited independently.
 
 ## Licensing
 
 - Specification and authored course content: CC BY 4.0
-- JSON schemas and repository utility files: MIT
-- External linked media remains under its original owner’s terms and is not redistributed here.
+- Schemas, conformance tooling, and repository utility files: MIT
+- External linked media remains under its original owner's terms and is not
+  redistributed here.

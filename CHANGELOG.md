@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.1 - 2026-07-26
+
+- Added formal package, lesson, activity, question, archive, security, and
+  conformance rules while preserving MCF 1.0 course meaning.
+- Added course, module, lesson, question-bank, and asset-collection packages.
+- Added educational metadata, structured learning outcomes, prerequisites,
+  levels, durations, and curriculum-framework references.
+- Added open-response, matching, and ordering questions.
+- Added multiple short answers, deterministic normalization, numeric units,
+  absolute and relative tolerance, partial scoring, and response feedback.
+- Added assignments, reusable rubrics, evaluation modes, and portable completion
+  expressions.
+- Added attributed assets, integrity, captions, transcripts, audio descriptions,
+  BCP 47 localization, and package relationships.
+- Added reusable question-bank references, `.mcf.zip`, namespaced extensions,
+  capability declarations, and a security/trust model.
+- Added versioned schemas, stable diagnostics, canonical valid and invalid
+  packages, and an executable repository conformance runner.
+- Updated the ecosystem description to record Theoria Core as a built MCF 1.0
+  browser PWA prototype, with MCF 1.1 adoption pending.
+- Added a reproducible Markdown-to-TeX-to-PDF publication workflow.
+
 ## Repository documentation - 2026-07-20
 
 - Updated canonical repository naming from `mcf` / `MCF-Specification` to `mcf-spec`.
