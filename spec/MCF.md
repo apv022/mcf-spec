@@ -151,6 +151,46 @@ Unknown core fields are invalid unless they occur inside an `extensions` value.
 Schemas define where `null` is allowed; otherwise a field MUST be omitted rather
 than set to `null`.
 
+### 4.1 Rich-content scalar serialization
+
+YAML decoding occurs before Markdown and TeX processing. A writer MUST serialize
+a rich-content string so that its decoded YAML value exactly equals the intended
+Markdown/TeX source. Writers SHOULD use a single-quoted scalar for single-line
+rich content containing TeX backslashes, and SHOULD use a literal block scalar,
+preferably `|-` when a trailing newline is not intended, for multiline or
+display-math rich content:
+
+```yaml
+explanation: '$12\times 12 = 144$.'
+```
+
+```yaml
+explanation: |-
+  $$
+  \sqrt{x^2}=|x|
+  $$
+```
+
+An equivalent double-quoted scalar is possible when every intended literal TeX
+backslash is YAML-escaped:
+
+```yaml
+explanation: "$12\\times 12 = 144$."
+```
+
+The following is a valid YAML scalar, but is a pitfall:
+
+```yaml
+explanation: "$12\times 12 = 144$."
+```
+
+It decodes `\t` as a tab and therefore does not contain the intended `\times`
+TeX command. Similar failure modes affect `\frac`, `\sqrt`, and `\%` in
+double-quoted scalars. A reader MUST pass the decoded scalar value into the
+rich-content pipeline without reconstructing, repairing, or inferring lost
+source escapes. Plain scalars may work, but SHOULD NOT be recommended for
+arbitrary rich content because YAML punctuation can change their interpretation.
+
 ## 5. Identifiers, paths, and references
 
 ### 5.1 Identifiers
@@ -470,8 +510,13 @@ Rich content uses CommonMark-compatible Markdown. Readers MUST support
 paragraphs, headings, emphasis, lists, links, block quotes, fenced code, and
 images. Readers SHOULD support GitHub-style tables.
 
-Math uses `$...$` inline and `$$...$$` for display math. Readers MUST preserve
-the TeX source even if they cannot render it.
+Math uses `$...$` inline and `$$...$$` for display math. Math is identified from
+rich-content source before Markdown transformations are applied to the contents
+of the math span. The contents of a recognized inline or display math span are
+opaque TeX source for Markdown purposes. Readers MUST NOT remove or reinterpret
+TeX backslashes inside recognized math spans. Readers MUST preserve the original
+TeX payload even if they cannot render it; see Section 4.1 for YAML scalar
+serialization guidance.
 
 Images use Markdown:
 

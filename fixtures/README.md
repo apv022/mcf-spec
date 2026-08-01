@@ -15,6 +15,8 @@ fixture catalog contains an executable trigger for every standard error and
 warning code. Question fixtures cover valid and invalid boundaries for all nine
 types; activity fixtures enforce the evaluation matrix. The suite also exercises
 extension-preserving deterministic writer round trips.
+Rich-content cases also assert exact decoded TeX strings from multiple YAML
+scalar representations.
 
 Run the repository reference runner with:
 

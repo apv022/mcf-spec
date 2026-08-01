@@ -280,6 +280,59 @@ Unknown core fields are invalid unless they occur inside an
 allowed; otherwise a field MUST be omitted rather than set to
 \texttt{null}.
 
+\subsection{4.1 Rich-content scalar
+serialization}\label{41-rich-content-scalar-serialization}
+
+YAML decoding occurs before Markdown and TeX processing. A writer MUST
+serialize a rich-content string so that its decoded YAML value exactly
+equals the intended Markdown/TeX source. Writers SHOULD use a
+single-quoted scalar for single-line rich content containing TeX
+backslashes, and SHOULD use a literal block scalar, preferably
+\texttt{\textbar{}-} when a trailing newline is not intended, for
+multiline or display-math rich content:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{explanation}\KeywordTok{:}\AttributeTok{ }\StringTok{\textquotesingle{}$12\textbackslash{}times 12 = 144$.\textquotesingle{}}
+\end{Highlighting}
+\end{Shaded}
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{explanation}\KeywordTok{: }\CharTok{|{-}}
+\NormalTok{  $$}
+\NormalTok{  \textbackslash{}sqrt\{x\^{}2\}=|x|}
+\NormalTok{  $$}
+\end{Highlighting}
+\end{Shaded}
+
+An equivalent double-quoted scalar is possible when every intended
+literal TeX backslash is YAML-escaped:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{explanation}\KeywordTok{:}\AttributeTok{ }\StringTok{"$12}\SpecialCharTok{\textbackslash{}\textbackslash{}}\StringTok{times 12 = 144$."}
+\end{Highlighting}
+\end{Shaded}
+
+The following is a valid YAML scalar, but is a pitfall:
+
+\begin{Shaded}
+\begin{Highlighting}[]
+\FunctionTok{explanation}\KeywordTok{:}\AttributeTok{ }\StringTok{"$12}\SpecialCharTok{\textbackslash{}t}\StringTok{imes 12 = 144$."}
+\end{Highlighting}
+\end{Shaded}
+
+It decodes \texttt{\textbackslash{}t} as a tab and therefore does not
+contain the intended \texttt{\textbackslash{}times} TeX command. Similar
+failure modes affect \texttt{\textbackslash{}frac},
+\texttt{\textbackslash{}sqrt}, and \texttt{\textbackslash{}\%} in
+double-quoted scalars. A reader MUST pass the decoded scalar value into
+the rich-content pipeline without reconstructing, repairing, or
+inferring lost source escapes. Plain scalars may work, but SHOULD NOT be
+recommended for arbitrary rich content because YAML punctuation can
+change their interpretation.
+
 \section{5. Identifiers, paths, and
 references}\label{5-identifiers-paths-and-references}
 
@@ -694,8 +747,13 @@ paragraphs, headings, emphasis, lists, links, block quotes, fenced code,
 and images. Readers SHOULD support GitHub-style tables.
 
 Math uses \texttt{\$...\$} inline and \texttt{\$\$...\$\$} for display
-math. Readers MUST preserve the TeX source even if they cannot render
-it.
+math. Math is identified from rich-content source before Markdown
+transformations are applied to the contents of the math span. The
+contents of a recognized inline or display math span are opaque TeX
+source for Markdown purposes. Readers MUST NOT remove or reinterpret TeX
+backslashes inside recognized math spans. Readers MUST preserve the
+original TeX payload even if they cannot render it; see Section 4.1 for
+YAML scalar serialization guidance.
 
 Images use Markdown:
 

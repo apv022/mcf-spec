@@ -71,6 +71,52 @@ This is portable course source.
   cannot express the requirement.
 - Treat imported packages as untrusted content.
 
+## Math and YAML escaping
+
+TeX in an ordinary Markdown activity body is written directly in the body. For
+example, inline math can contain `\times`, `\sqrt`, `\%`, `\frac`, and
+subscripts:
+
+```markdown
+The scale factor is $12\times 12$, and $x_1$ is the first value.
+```
+
+Display math is also written directly in the Markdown body:
+
+```markdown
+$$
+\frac{1}{2} = 0.5
+$$
+```
+
+TeX in a YAML rich-content field such as `prompt`, `hint`, `explanation`, option
+text, or feedback is decoded by YAML before Markdown and math processing. Use a
+single-quoted scalar for a one-line value:
+
+```yaml
+explanation: '$12\times 12 = 144$; $\sqrt{16}=4$; $37\%=0.37$.'
+```
+
+Use a literal block scalar, preferably `|-`, for multiline or display math:
+
+```yaml
+explanation: |-
+  $$
+  \frac{1}{2} + \sqrt{x^2}=|x|
+  $$
+```
+
+If double quotes are deliberately required, escape each literal backslash:
+
+```yaml
+prompt: "Evaluate $\\frac{1}{2}$ and identify $x_1$."
+```
+
+Do not rely on a compiler or reader to repair malformed or semantically
+unintended source. In particular, an unescaped `\t` in a YAML double-quoted
+scalar becomes a tab; the decoded value no longer contains the intended
+`\times` command. The same kind of issue can affect `\sqrt`, `\%`, and `\frac`.
+
 ## Standalone content
 
 Set `kind` to `module`, `lesson`, `question_bank`, or `asset_collection` to

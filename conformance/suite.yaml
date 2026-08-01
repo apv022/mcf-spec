@@ -8,6 +8,7 @@ language_cases: conformance/language-cases.yaml
 relationship_cases: conformance/relationship-cases.yaml
 asset_cases: conformance/asset-cases.yaml
 yaml_cases: conformance/yaml-cases.yaml
+rich_content_cases: conformance/rich-content-cases.yaml
 question_reference_cases: conformance/question-reference-cases.yaml
 capability_cases: conformance/capability-cases.yaml
 roundtrip:

@@ -1339,6 +1339,53 @@ def run_yaml_cases(path: Path) -> int:
     return failures
 
 
+def run_rich_content_cases(path: Path) -> int:
+    document, diagnostics = load_yaml(path)
+    if diagnostics or not isinstance(document, dict):
+        print("FAIL rich-content cases: cannot parse")
+        return 1
+    failures = 0
+    for case in document.get("cases", []):
+        case_id = case["id"]
+        try:
+            decoded = yaml.load(case["source"], Loader=MCFLoader)
+        except yaml.YAMLError as exc:
+            failures += 1
+            print(f"FAIL rich-content case {case_id}: source is invalid YAML: {exc}")
+            continue
+        field = case["field"]
+        actual = decoded.get(field) if isinstance(decoded, dict) else None
+        expected = case["expected"]
+        if actual != expected:
+            failures += 1
+            print(
+                f"FAIL rich-content case {case_id}: "
+                f"expected {expected!r}, got {actual!r}"
+            )
+            continue
+        rendered = yaml.safe_dump(
+            decoded,
+            allow_unicode=True,
+            sort_keys=False,
+            default_flow_style=False,
+        )
+        try:
+            roundtripped = yaml.load(rendered, Loader=MCFLoader)
+        except yaml.YAMLError as exc:
+            failures += 1
+            print(f"FAIL rich-content case {case_id}: round-trip YAML is invalid: {exc}")
+            continue
+        if not isinstance(roundtripped, dict) or roundtripped.get(field) != expected:
+            failures += 1
+            print(
+                f"FAIL rich-content case {case_id}: "
+                "round-trip changed the decoded rich-content value"
+            )
+        else:
+            print(f"PASS rich-content case {case_id}")
+    return failures
+
+
 def run_reference_shape_cases(path: Path, reference: str, label: str) -> int:
     document, diagnostics = load_yaml(path)
     if diagnostics or not isinstance(document, dict):
@@ -1391,6 +1438,7 @@ def run_suite() -> int:
     failures += run_diagnostic_cases(catalog_codes, ROOT / suite["diagnostic_cases"])
     failures += run_language_cases(ROOT / suite["language_cases"])
     failures += run_yaml_cases(ROOT / suite["yaml_cases"])
+    failures += run_rich_content_cases(ROOT / suite["rich_content_cases"])
     failures += run_reference_shape_cases(
         ROOT / suite["relationship_cases"],
         "https://raw.githubusercontent.com/apv022/mcf-spec/master/"

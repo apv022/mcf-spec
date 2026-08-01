@@ -21,6 +21,7 @@ Download the machine-readable catalogs:
 - [Relationship URL and archive-path cases](conformance-files/relationship-cases.yaml)
 - [Asset alternate cases](conformance-files/asset-cases.yaml)
 - [Restricted YAML profile cases](conformance-files/yaml-cases.yaml)
+- [Rich-content YAML serialization cases](conformance-files/rich-content-cases.yaml)
 - [Question-bank reference cases](conformance-files/question-reference-cases.yaml)
 - [Capability declaration cases](conformance-files/capability-cases.yaml)
 
