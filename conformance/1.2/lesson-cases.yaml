@@ -85,15 +85,7 @@ cases:
     question_types: []
     features: []
   - id: indented-and-longer-fence
-    body: |2
-        ````  mcf-question  
-        id: q
-        type: open_response
-        prompt: |-
-          ```text
-          code in a prompt
-          ```
-        ````
+    body: "  ````  mcf-question  \n  id: q\n  type: open_response\n  prompt: |-\n    ```text\n    code in a prompt\n    ```\n  ````\n"
     blocks:
       - {kind: question, id: q}
     question_types: [open_response]
