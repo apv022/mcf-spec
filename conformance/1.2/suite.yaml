@@ -1,0 +1,20 @@
+suite: mcf-1.2-rc.1
+status: release candidate
+specification: versions/1.2-rc.1/spec/MCF.md
+schemas: schemas/1.2
+error_catalog: conformance/1.2/error-codes.yaml
+limits: conformance/1.2/limits.yaml
+cases:
+  - expression-cases.json
+  - model-cases.json
+  - mark-cases.yaml
+  - figure-cases.yaml
+  - limit-cases.json
+  - question-cases.yaml
+  - evaluation-cases.yaml
+  - steps-cases.yaml
+  - text-cases.yaml
+  - lesson-cases.yaml
+  - capability-cases.yaml
+packages: []
+downlevel: []

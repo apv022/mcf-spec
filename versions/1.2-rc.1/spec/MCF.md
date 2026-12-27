@@ -1613,6 +1613,7 @@ containing an expression of type number. *Boolean expression* is a YAML boolean 
 string containing an expression of type boolean. A *point* is a list of two numeric
 expressions (three in a `space` view).
 
+A list or string that is present is not empty unless this document says otherwise.
 `description` MUST make sense to someone who cannot see the figure. Every figure SHOULD
 have a `fallback`; it appears in print, in readers without interactive support, and in
 1.1 output.
@@ -1742,8 +1743,9 @@ character = any character ;
 Without braces a script is exactly one character, so `v_max` has the subscript `m`. An
 `_`, `^`, or `\` that starts no valid `script` or `escape` is that literal character.
 Label text has no errors. Scripts do not nest. The parsed form is a list of runs
-`{text, script}` with `script` one of `base`, `sub`, `sup`; adjacent runs with the same
-script that came from ordinary characters are one run, and empty runs are dropped.
+`{text, script}` with `script` one of `base`, `sub`, `sup`. An empty script (`_{}`)
+gives no run, neighbouring `base` characters form one run, and each script is a run of
+its own.
 
 ## 29. Views
 
@@ -2258,10 +2260,11 @@ report. An implementation that offers it MUST do it as follows.
 ### 36.1 Package
 
 `mcf` becomes `"1.1"`. IDs, order, metadata, assets, and all files are kept. Every
-lesson body and question bank is converted as below; blocks not mentioned are kept byte
-for byte. The report has one entry per changed object: file, object ID, object type, and
-what was lost. Because the content differs, a writer SHOULD ask for a new package
-`version` before publishing.
+lesson body and question bank is converted as below; Markdown and questions not
+mentioned are kept as they are. YAML may be written anew with the same decoded value.
+The report has one entry per changed object: file, object ID, object type, and what was
+lost. Because the content differs, a writer SHOULD ask for a new package `version`
+before publishing.
 
 Conversions produce Markdown *paragraph blocks* joined by one blank line. Empty parts
 are omitted. "Rich" values are inserted as they are, without trailing whitespace. Plain
@@ -2278,9 +2281,9 @@ A figure is replaced by these blocks:
 
 1. `**title**`;
 2. with `fallback.image`: `![description](path)`, the path being relative to the lesson
-   file, or the `asset:ID` as authored. A writer that can draw the figure MAY add an SVG
-   of its initial state as a new file under `assets/` and use that when there is no
-   image;
+   file, or the `asset:ID` as authored, and in angle brackets if it contains whitespace
+   or a parenthesis. A writer that can draw the figure MAY add an SVG of its initial
+   state as a new file under `assets/` and use that when there is no image;
 3. without an image: the description as a paragraph;
 4. `fallback.table` as a pipe table, each `|` in a cell written `\|`;
 5. `fallback.text`; and

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reference runner for the normative MCF 1.0/1.1 conformance corpus."""
+"""Reference runner for the MCF 1.0/1.1 conformance corpus and the 1.2-rc.1 candidate."""
 
 from __future__ import annotations
 
@@ -25,6 +25,7 @@ ARCHIVE_MAX_ENTRIES = 4096
 ARCHIVE_MAX_ENTRY_SIZE = 64 * 1024 * 1024
 ARCHIVE_MAX_TOTAL_SIZE = 512 * 1024 * 1024
 ARCHIVE_MAX_COMPRESSION_RATIO = 200
+SCHEMA_DIRECTORIES = {"1.0": "1.0", "1.1": "1.1", "1.2-rc.1": "1.2"}
 ID_RE = re.compile(r"^[a-z][a-z0-9._-]*$")
 EXTENSION_RE = re.compile(r"^[a-z0-9-]+(?:\.[a-z0-9-]+){2,}$")
 FENCE_RE = re.compile(r"^( {0,3})(`{3,}|~{3,})(.*)$")
@@ -213,9 +214,11 @@ class Diagnostic:
     message: str
 
 
-def load_yaml(path: Path) -> tuple[Any | None, list[Diagnostic]]:
+def load_yaml(
+    path: Path, loader: type[yaml.SafeLoader] = MCFLoader
+) -> tuple[Any | None, list[Diagnostic]]:
     try:
-        return yaml.load(path.read_text(encoding="utf-8"), Loader=MCFLoader), []
+        return yaml.load(path.read_text(encoding="utf-8"), Loader=loader), []
     except UnicodeDecodeError as exc:
         return None, [Diagnostic("MCF_YAML_INVALID", path, str(exc))]
     except yaml.constructor.ConstructorError as exc:
@@ -244,16 +247,21 @@ def schema_registry() -> Registry:
     return registry
 
 
-def validate_schema(instance: Any, schema_path: Path, source: Path) -> list[Diagnostic]:
+@lru_cache(maxsize=None)
+def schema_validator(schema_path: Path) -> Draft202012Validator:
     schema, diagnostics = load_yaml(schema_path)
     if diagnostics:
         raise RuntimeError(f"Invalid repository schema {schema_path}: {diagnostics[0].message}")
     assert isinstance(schema, dict)
-    validator = Draft202012Validator(
+    return Draft202012Validator(
         schema,
         registry=schema_registry(),
         format_checker=FORMAT_CHECKER,
     )
+
+
+def validate_schema(instance: Any, schema_path: Path, source: Path) -> list[Diagnostic]:
+    validator = schema_validator(schema_path)
     errors = sorted(validator.iter_errors(instance), key=lambda error: list(error.absolute_path))
     return [
         Diagnostic("MCF_SCHEMA_INVALID", source, error.message)
@@ -780,11 +788,19 @@ def validate_package(package_root: Path) -> list[Diagnostic]:
             Diagnostic("MCF_SCHEMA_INVALID", manifest_path, "Manifest must be a mapping.")
         ]
     version = manifest.get("mcf")
-    if version not in {"1.0", "1.1"}:
+    if version not in SCHEMA_DIRECTORIES:
         return [
             Diagnostic("MCF_VERSION_UNSUPPORTED", manifest_path, f"Unsupported version {version!r}.")
         ]
-    schema_path = ROOT / f"schemas/{version}/manifest.schema.json"
+    schemas = ROOT / "schemas" / SCHEMA_DIRECTORIES[version]
+    schema_path = schemas / "manifest.schema.json"
+    loader: type[yaml.SafeLoader] = MCFLoader
+    if version == "1.2-rc.1":
+        import mcf12  # Imported here because mcf12 itself builds on this module.
+
+        loader = mcf12.Loader
+        manifest, _ = load_yaml(manifest_path, loader)
+        assert isinstance(manifest, dict)
     if manifest.get("kind", "course") not in {
         "course",
         "module",
@@ -859,6 +875,18 @@ def validate_package(package_root: Path) -> list[Diagnostic]:
                 if isinstance(resource, dict):
                     check_path(resource.get("source"), manifest_path)
 
+    def check_lesson(lesson_path: Path) -> list[Diagnostic]:
+        if version != "1.2-rc.1":
+            return validate_lesson(lesson_path, package_rubrics, version)
+        assets = {
+            asset["id"]: asset["source"]
+            for asset in manifest.get("assets", [])
+            if isinstance(asset, dict) and {"id", "source"} <= set(asset)
+        }
+        return mcf12.validate_lesson(
+            lesson_path, package_rubrics, mcf12.Resources(package_root, assets)
+        )
+
     kind = manifest.get("kind", "course")
     if kind == "course":
         for chapter_item in manifest.get("chapters", []):
@@ -868,7 +896,7 @@ def validate_package(package_root: Path) -> list[Diagnostic]:
             if chapter_dir is None or not chapter_dir.is_dir():
                 continue
             chapter_path = chapter_dir / "chapter.yaml"
-            chapter, chapter_diagnostics = load_yaml(chapter_path)
+            chapter, chapter_diagnostics = load_yaml(chapter_path, loader)
             diagnostics += chapter_diagnostics
             if not isinstance(chapter, dict):
                 diagnostics.append(
@@ -877,7 +905,7 @@ def validate_package(package_root: Path) -> list[Diagnostic]:
                 continue
             diagnostics += validate_schema(
                 chapter,
-                ROOT / f"schemas/{version}/chapter.schema.json",
+                schemas / "chapter.schema.json",
                 chapter_path,
             )
             diagnostics += check_extensions(chapter, chapter_path, supported=set())
@@ -889,23 +917,25 @@ def validate_package(package_root: Path) -> list[Diagnostic]:
                 if not lesson_path.is_file():
                     diagnostics.append(Diagnostic("MCF_FILE_MISSING", chapter_path, f"Missing {lesson!r}."))
                 else:
-                    diagnostics += validate_lesson(lesson_path, package_rubrics, version)
+                    diagnostics += check_lesson(lesson_path)
     elif kind == "module":
         for lesson_item in manifest.get("lessons", []):
             if isinstance(lesson_item, dict):
                 lesson_path = check_path(lesson_item.get("source"), manifest_path)
                 if lesson_path and lesson_path.is_file():
-                    diagnostics += validate_lesson(lesson_path, package_rubrics, version)
+                    diagnostics += check_lesson(lesson_path)
     elif kind == "lesson":
         lesson_path = check_path(manifest.get("entry"), manifest_path)
         if lesson_path and lesson_path.is_file():
-            diagnostics += validate_lesson(lesson_path, package_rubrics, version)
+            diagnostics += check_lesson(lesson_path)
     elif kind == "question_bank":
         bank_path = check_path(manifest.get("entry"), manifest_path)
         if bank_path and bank_path.is_file():
-            bank, bank_diagnostics = load_yaml(bank_path)
+            bank, bank_diagnostics = load_yaml(bank_path, loader)
             diagnostics += bank_diagnostics
-            if isinstance(bank, dict):
+            if isinstance(bank, dict) and version == "1.2-rc.1":
+                diagnostics += mcf12.validate_bank(bank, bank_path)
+            elif isinstance(bank, dict):
                 diagnostics += validate_schema(
                     bank,
                     ROOT / "schemas/1.1/question-bank.schema.json",
@@ -1519,6 +1549,12 @@ def run_suite() -> int:
             print(f"FAIL invalid {case['path']}: expected {sorted(expected)}, got {sorted(found_codes)}")
         else:
             print(f"PASS invalid {case['path']}: {', '.join(sorted(expected))}")
+    print("\nMCF 1.2-rc.1 candidate suite")
+    import suite12  # Imported here because it builds on this module.
+
+    count, candidate_failures = suite12.run()
+    print(f"{count - candidate_failures} of {count} candidate cases passed.")
+    failures += candidate_failures
     if failures:
         print(f"\n{failures} conformance case(s) failed.")
         return 1
