@@ -751,7 +751,7 @@ tolerance alone is invalid. Default absolute tolerance is zero.
 `unit` is a trimmed, case-sensitive expected label. MCF does not define unit conversion.
 A reader MUST NOT treat a numerically equal response with a different supplied unit as
 correct unless an extension defines conversion. A response without a unit is judged by
-its number alone.
+its number alone, and a unit supplied to a question without `unit` is ignored.
 
 ### 14.5 Short answer
 
@@ -1491,8 +1491,9 @@ Special forms:
 
 `+ - * /` are the IEEE 754 binary64 operations with round-to-nearest-even. `a ^ b` is
 IEEE `pow`: `0^0` is `1`, and a negative base with a non-integer exponent is undefined.
-Operands are evaluated left to right. `and` and `or` stop as soon as the result is
-known.
+Each operation is rounded on its own; a compiler that fuses `a*b + c` into one operation
+SHOULD be told not to. Operands are evaluated left to right. `and` and `or` stop as soon
+as the result is known.
 
 Undefined values follow four rules:
 
@@ -2285,7 +2286,9 @@ A figure is replaced by these blocks:
    or a parenthesis. A writer that can draw the figure MAY add an SVG of its initial
    state as a new file under `assets/` and use that when there is no image;
 3. without an image: the description as a paragraph;
-4. `fallback.table` as a pipe table, each `|` in a cell written `\|`;
+4. `fallback.table` as a pipe table: each row, the header included, is written
+   `| a | b |`, the separator has `---` for every column, each `|` in a cell is written
+   `\|`, and a line break in a cell becomes one space;
 5. `fallback.text`; and
 6. `caption`.
 
@@ -2297,12 +2300,13 @@ A figure is replaced by these blocks:
 responses; for `ordering`, items) as `- text`, `*Answer:* answer`, and its
 `explanation`; finally `conclusion`. A step's `figure` is dropped.
 
-The *answer text* is: for choices, the option texts joined by `; `; for `true_false`,
-`True` or `False`; for `numeric`, the number and unit; for `short_answer`, the first
-accepted answer; for `matching`, `premise → response` pairs joined by `; `; for
-`ordering`, the item texts joined by ` → `; for `expression`, the authored string in a
-code span; for `matrix`, the rows in a code span as `[a, b; c, d]`; and for
-`manipulative`, `name = value` pairs joined by `, ` in parameter order.
+The *answer text* is: for choices, the texts of the correct options in option order
+joined by `; `; for `true_false`, `True` or `False`; for `numeric`, the number and unit;
+for `short_answer`, the first accepted answer; for `matching`, `premise → response`
+pairs joined by `; `; for `ordering`, the item texts joined by ` → `; for `expression`,
+the authored string in a code span; for `matrix`, the rows in a code span as
+`[a, b; c, d]`; and for `manipulative`, `name = value` pairs joined by `, ` in parameter
+order.
 
 ### 36.4 Questions
 

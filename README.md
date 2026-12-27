@@ -18,6 +18,8 @@ This repository is the canonical home of:
 - [MCF 1.1 specification](spec/MCF.md)
 - [MCF 1.1 PDF](spec/MCF.pdf)
 - [MCF 1.0 compatibility specification](versions/1.0/spec/MCF.md)
+- [MCF 1.2-rc.1 release candidate](versions/1.2-rc.1/spec/MCF.md): interactive
+  figures, simulations, worked examples (not stable)
 - [Course authoring guide](docs/course-authoring.md)
 - [Ecosystem and implementation boundaries](docs/ecosystem.md)
 - [Conformance suite](fixtures/README.md)
@@ -29,10 +31,14 @@ This repository is the canonical home of:
 | Component | Status |
 |---|---|
 | MCF 1.1 | Current source-format specification |
+| MCF 1.2-rc.1 | Release candidate for implementation and review; 1.1 stays current |
 | MCF 1.0 | Required reader/validator compatibility baseline |
 | `mcf-npm` | Reference compiler and static reader; 1.1 adoption pending |
 | `mcf-python` | Independent compiler and static reader; 1.1 adoption pending |
 | Theoria Core | Built browser PWA prototype; 1.1 adoption pending |
+
+Nobody can claim conformance to 1.2 yet. A candidate package declares exactly
+`mcf: "1.2-rc.1"`, which a stable 1.2 will not accept.
 
 Implementations must not claim 1.1 conformance until they support the applicable
 1.1 conformance class. Every conforming MCF 1.1 implementation must also
@@ -54,6 +60,23 @@ MCF 1.1 adds:
 - namespaced extensions and implementation capability declarations; and
 - archive, URI, active-content, and remote-resource security requirements.
 
+## MCF 1.2 candidate
+
+The candidate adds, as data and without code in packages:
+
+- `mcf-figure`: plots, diagrams, 3D views, flowcharts, timelines, circuits, and
+  computed tables, with parameters the learner can change;
+- simulations with a fixed, reproducible solver;
+- `mcf-steps`: worked examples that open step by step;
+- expression, matrix, manipulative, observation, and code questions, and feedback
+  for typical errors;
+- a required text description, static fallbacks, and requirements for accessible
+  interactive readers; and
+- a defined conversion back to 1.1.
+
+See [the design notes](docs/design-1.2.md), [the audit of 1.1](docs/audit-1.1.md),
+and the [interactive showcase](courses/interactive-showcase).
+
 MCF continues to exclude accounts, stored learner records, gradebooks, analytics,
 themes, certificates, synchronization, and compiler output.
 
@@ -67,8 +90,10 @@ mcf-spec/
 │   └── MCF.pdf
 ├── schemas/
 │   ├── 1.0/
-│   └── 1.1/
+│   ├── 1.1/
+│   └── 1.2/
 ├── conformance/
+│   ├── 1.2/
 │   ├── error-codes.yaml
 │   ├── diagnostic-cases.yaml
 │   ├── question-cases.yaml
@@ -76,14 +101,17 @@ mcf-spec/
 ├── courses/
 │   ├── calculus-i/
 │   ├── minimal/
-│   └── feature-showcase/
+│   ├── feature-showcase/
+│   └── interactive-showcase/
 ├── fixtures/
+│   ├── 1.2/
 │   ├── archives/
 │   ├── roundtrip/
 │   ├── valid/
 │   └── invalid/
 ├── versions/
-│   └── 1.0/
+│   ├── 1.0/
+│   └── 1.2-rc.1/
 ├── site-src/
 ├── scripts/
 └── docs/
@@ -104,7 +132,7 @@ Validate one package:
 python3 scripts/check_conformance.py courses/feature-showcase
 ```
 
-The repository runner checks both schema families, an executable trigger for
+The repository runner checks all schema families, an executable trigger for
 every standard diagnostic, all question and activity boundaries, directory and
 archive packages, cross-field semantics, 1.0 compatibility, and deterministic
 extension-preserving round trips. The normative requirements remain the

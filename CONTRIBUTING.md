@@ -18,6 +18,11 @@ rebuilt with the versions in `tools/spec-toolchain.env`; do not edit them
 independently. The documentation site stages `spec/MCF.md` during `make site`,
 so a second specification copy must not be added under `site-src/`.
 
+Work on the 1.2 candidate changes `versions/1.2-rc.1/spec/MCF.md`, `schemas/1.2`,
+`conformance/1.2`, `scripts/mcf12.py`, and `docs/design-1.2.md` together. The 1.1
+files stay as they are. Rebuild generated cases with
+`python3 scripts/build_cases_1_2.py` (needs `mpmath`).
+
 MCF 1.1 supports namespaced extensions. Extensions cannot redefine core meaning.
 Features with broad interoperable value should still be proposed as future core
 fields rather than permanently hidden behind an extension.

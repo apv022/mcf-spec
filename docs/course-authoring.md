@@ -137,3 +137,67 @@ python3 scripts/check_conformance.py courses/feature-showcase
 A passing schema check is necessary but not sufficient. Full validation also
 checks paths, files, lesson grammar, uniqueness, answer references, rubric and
 completion references, and package relationships.
+
+## Trying the 1.2 candidate
+
+`1.2-rc.1` is a release candidate. MCF 1.1 stays the current version; use the candidate for trials, not for
+courses that must work everywhere. A candidate package declares `mcf: "1.2-rc.1"` in its manifest and otherwise
+follows everything above. The full text is `versions/1.2-rc.1/spec/MCF.md`, and `courses/interactive-showcase` shows every
+feature in a teaching context.
+
+### A figure in five steps
+
+1. **Decide what the learner changes and what they should notice.** If you cannot say it in one sentence, the figure is not ready.
+2. **Name the quantities** under `parameters`, with sensible limits and a step. Three are plenty.
+3. **Put the mathematics in `definitions`**, not in the marks. Then all views and readouts agree.
+4. **Draw it** with `views`. Give axes and units; never colours.
+5. **Write the `description` and a `fallback`.** The description says what is shown *and* what changing it does. Read it to someone who does not see the figure.
+
+````markdown
+```mcf-figure
+id: line
+description: >-
+  A straight line through the origin. A larger slope makes it steeper; a negative one makes it fall.
+parameters:
+  - {id: m, label: "Slope $m$", value: 1, minimum: -3, maximum: 3, step: 0.5}
+views:
+  - type: plot
+    x: {label: x, minimum: -5, maximum: 5}
+    y: {label: y, minimum: -5, maximum: 5}
+    marks:
+      - {type: function, expression: "m*x", label: "m x"}
+fallback:
+  text: "For $m = 2$ the line passes through $(1, 2)$ and $(2, 4)$."
+```
+````
+
+### Things that surprise people
+
+- Names are case-sensitive and `e` and `pi` are constants, so a parameter cannot be called `e`. In a simulation, `t` is the time.
+- `2x` is an error in your source; write `2*x`. Learners may type `2x`.
+- `log` does not exist; use `ln` or `log10`. Angles are in radians: `sin(angle*pi/180)`.
+- Division by zero is not an error. The value is *undefined*, the curve has a gap, and a point is not drawn.
+- Compare decimal numbers with a tolerance: `abs(m - 0.3) < 0.01`, not `m == 0.3`.
+- In flow-style YAML (`{...}`), quote every expression and every text that contains a comma, a colon, or a brace. Write TeX in single quotes or a `|-` block.
+- In a simulation, halve `time.step` and compare. If the result changes, the step was too large.
+- `label` in a view is not Markdown: `v_0`, `x^2`, and `v_{max}` work, `$v_0$` does not. Titles, captions, details, and parameter labels are Markdown with TeX.
+
+### New questions
+
+- `expression`: a formula. Choose `variables` ranges where the answer is defined, and `equivalence: constant` for antiderivatives.
+- `matrix`: vectors, matrices, and small tables of numbers.
+- `manipulative`: "set the figure so that ...". Give each check a `feedback` that helps without giving away the answer.
+- `observation`: a table to record measurements. Ask a question about the pattern afterwards.
+- `code`: a programming task with tests as data. Readers are not required to run code.
+- `feedback_cases` on numeric, short-answer, expression, and matrix questions answer typical mistakes. Collect them from real ones.
+
+### Worked examples
+
+Use `mcf-steps` for solutions that should be opened one step at a time. Put a `check` where the learner can do the step alone. A check has no points.
+
+### Tools in this repository
+
+```bash
+python3 scripts/check_conformance.py path/to/package     # validate
+python3 scripts/render_fallbacks.py path/to/package      # draw the SVG named in fallback.image
+```

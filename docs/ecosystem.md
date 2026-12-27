@@ -16,6 +16,10 @@ own language, interface, output format, storage model, and visual design.
  and static course reader  and static reader    reader, writer, and compiler
 ```
 
+`1.2-rc.1` is a release candidate; 1.1 stays current. Implementations may
+support the candidate experimentally and should say "supports 1.2-rc.1", not
+"conforms to 1.2".
+
 ## Implementation status
 
 The MCF 1.1 specification and conformance materials are current in this

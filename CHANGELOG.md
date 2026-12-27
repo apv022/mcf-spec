@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.2-rc.1 - release candidate, unreleased
+
+MCF 1.1 stays the current version; its text, schemas, and suite are unchanged.
+
+- Added the candidate specification `versions/1.2-rc.1/spec/MCF.md` and `schemas/1.2`.
+- Added `mcf-figure` with plot, diagram, space, flow, timeline, circuit, and table
+  views, datasets, parameters, and simulations with a fixed-step Runge-Kutta method.
+- Added `mcf-steps`, worked examples with formative checks.
+- Added expression, matrix, manipulative, observation, and code questions,
+  `feedback_cases`, and links from questions to figures.
+- Added a bounded expression language, response and result values for every question
+  type, canonical limits, feature detection, fallback rules, requirements for
+  interactive readers, and a normative conversion to 1.1.
+- Settled ambiguities of 1.1 (scalars, text counting, normalization, fences) without
+  changing valid packages; listed them in `docs/audit-1.1.md`.
+- Added a reference evaluator, the suite in `conformance/1.2`, fixtures, and the
+  course `courses/interactive-showcase`.
+
 ## 1.1 - 2026-07-26
 
 - Defined 1.0 reader/validator compatibility normatively and restored separate

@@ -18,6 +18,10 @@ extension-preserving deterministic writer round trips.
 Rich-content cases also assert exact decoded TeX strings from multiple YAML
 scalar representations.
 
+The candidate `1.2-rc.1` has its own suite, `conformance/1.2/suite.yaml`, with
+packages in `fixtures/1.2` and `courses/interactive-showcase`; see
+`conformance/1.2/README.md`.
+
 Run the repository reference runner with:
 
 ```bash
