@@ -16,5 +16,37 @@ cases:
   - text-cases.yaml
   - lesson-cases.yaml
   - capability-cases.yaml
-packages: []
-downlevel: []
+packages:
+  - {path: fixtures/1.2/valid/simulation-lesson}
+  - {path: fixtures/1.2/valid/bank}
+  - {path: fixtures/1.2/valid/one-point-one-fence}
+  - {path: fixtures/1.2/downlevel/input}
+  - {path: fixtures/1.2/downlevel/expected}
+  - {path: fixtures/1.2/archives/simulation-lesson.mcf.zip}
+  - {path: courses/interactive-showcase}
+  - {path: fixtures/1.2/invalid/bad-csv, expected: [MCF_DATASET_INVALID]}
+  - {path: fixtures/1.2/invalid/expression, expected: [MCF_EXPRESSION_INVALID]}
+  - {path: fixtures/1.2/invalid/bank-with-figure, expected: [MCF_FIGURE_REFERENCE_UNRESOLVED]}
+  - {path: fixtures/1.2/invalid/stable-version-string, expected: [MCF_VERSION_UNSUPPORTED]}
+  - {path: fixtures/1.2/archives/path-traversal.mcf.zip, expected: [MCF_PATH_TRAVERSAL]}
+# The result must be a valid 1.1 package. With `expected`, it must equal that package after decoding YAML
+# (Markdown and rich strings are compared exactly); with `report`, the report must be this one.
+downlevel:
+  - input: courses/interactive-showcase
+  - input: fixtures/1.2/valid/simulation-lesson
+  - input: fixtures/1.2/valid/bank
+  - input: fixtures/1.2/downlevel/input
+    expected: fixtures/1.2/downlevel/expected
+    report:
+      - {file: "chapters/one/lessons/lesson.mcf", object: "line", type: "figure", lost: "interaction"}
+      - {file: "chapters/one/lessons/lesson.mcf", object: "bare", type: "figure", lost: "interaction"}
+      - {file: "chapters/one/lessons/lesson.mcf", object: "solve", type: "steps", lost: "step-by-step display"}
+      - {file: "chapters/one/lessons/lesson.mcf", object: "speed", type: "numeric", lost: "feedback_cases or figure link"}
+      - {file: "chapters/one/lessons/lesson.mcf", object: "slope", type: "manipulative", lost: "automatic evaluation"}
+      - {file: "chapters/one/lessons/lesson.mcf", object: "table", type: "observation", lost: "structured response"}
+      - {file: "chapters/one/lessons/lesson.mcf", object: "program", type: "code", lost: "structured response"}
+      - {file: "chapters/one/lessons/lesson.mcf", object: "derivative", type: "expression", lost: "automatic evaluation"}
+      - {file: "chapters/one/lessons/lesson.mcf", object: "inverse", type: "matrix", lost: "automatic evaluation"}
+      - {file: "chapters/one/lessons/lesson.mcf", object: "test", type: "assessment", lost: "passing_score"}
+      - {file: "chapters/one/lessons/lesson.mcf", object: "test", type: "completion", lost: "passed condition"}
+      - {file: "chapters/one/lessons/lesson.mcf", object: "slope", type: "completion", lost: "passed condition"}

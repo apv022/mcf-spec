@@ -1697,8 +1697,26 @@ def downlevel_question(question: dict[str, Any], figures: dict[str, Any]) -> dic
     return result
 
 
+class Dumper(yaml.SafeDumper):
+    """Writes block scalars for long text and quotes what older YAML readers would misread."""
+
+
+Dumper.yaml_implicit_resolvers = {k: list(v) for k, v in yaml.SafeDumper.yaml_implicit_resolvers.items()}
+Dumper.add_implicit_resolver(
+    "tag:yaml.org,2002:bool",
+    re.compile(r"^(?:yes|no|on|off|true|false|y|n)$", re.IGNORECASE),
+    list("yYnNoOtTfF"),
+)
+Dumper.add_representer(
+    str,
+    lambda dumper, text: dumper.represent_scalar(
+        "tag:yaml.org,2002:str", text, style="|" if "\n" in text else None
+    ),
+)
+
+
 def dump(value: Any) -> str:
-    return yaml.safe_dump(value, allow_unicode=True, sort_keys=False, width=10_000)
+    return yaml.dump(value, Dumper=Dumper, allow_unicode=True, sort_keys=False, width=10_000)
 
 
 def downlevel_lesson(text: str, prefix: str) -> tuple[str, list[dict[str, str]]]:
