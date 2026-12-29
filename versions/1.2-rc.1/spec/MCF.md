@@ -968,7 +968,8 @@ A check is a boolean expression over everything visible to the figure's observat
 The checks are evaluated with the parameters of the response and, if the figure has a
 model, in its end state (Section 30.4). Exact scoring requires every check to be true.
 Partial scoring awards the sum of the weights of true checks divided by the sum of all
-weights, times `points`.
+weights, times `points`; it gives credit for nothing when a check already holds with the
+authored values, which authors SHOULD avoid.
 
 `answer` is one example of a solution; parameters that it leaves out keep their authored
 value. It MUST satisfy every check, and the figure's authored parameter values MUST NOT.
@@ -1918,7 +1919,8 @@ A graph of boxes and arrows: flowcharts, concept maps, argument maps, causal cha
 - `edges`: a list, possibly empty, of `{from, to}` with optional `label` and `line`.
   `from` and `to` are node IDs; loops and parallel edges are allowed.
 
-The graph is the meaning. Position is the reader's; node order is the reading order.
+The graph is the meaning. Position is the reader's, so text SHOULD NOT say "above" or
+"left"; node order is the reading order.
 
 ### 29.4 `timeline`
 

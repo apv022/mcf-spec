@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 289" role="img" aria-label="An arrow u of length one that can be turned through all angles, and its image A u. In most directions the two arrows form an angle. At 45 degrees both point the same way and A u is three times as long; at 135 degrees they agree again and have the same length." font-family="system-ui, sans-serif" fill="#222">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 289" role="img" aria-label="An arrow u of length one that can be turned through all angles, and its image A u. In most directions the two arrows form an angle. In two directions they point the same way; in one of them A u is longer than u, in the other it has the same length." font-family="system-ui, sans-serif" fill="#222">
 <rect width="480" height="289" fill="#fff"/>
 <clipPath id="clip0"><rect x="8" y="10.0" width="464" height="265.1"/></clipPath>
 <g clip-path="url(#clip0)">
