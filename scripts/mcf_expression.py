@@ -302,10 +302,12 @@ class Scope:
     _fresh = itertools.count()
 
     def local(self, *names: str) -> tuple["Scope", list[str]]:
-        """A scope with additional numeric local names, and their unique keys."""
+        """A scope with additional numeric local names, and their unique keys. They hide everything else."""
         keys = [f"{name}#{next(Scope._fresh)}" for name in names]
         values = self.values | {n: (k, NUMBER) for n, k in zip(names, keys)}
-        return Scope(values, self.functions, self.datasets), keys
+        functions = {n: f for n, f in self.functions.items() if n not in names}
+        datasets = {n: d for n, d in self.datasets.items() if n not in names}
+        return Scope(values, functions, datasets), keys
 
 
 class Machine:

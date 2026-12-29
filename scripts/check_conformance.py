@@ -875,17 +875,18 @@ def validate_package(package_root: Path) -> list[Diagnostic]:
                 if isinstance(resource, dict):
                     check_path(resource.get("source"), manifest_path)
 
-    def check_lesson(lesson_path: Path) -> list[Diagnostic]:
-        if version != "1.2-rc.1":
-            return validate_lesson(lesson_path, package_rubrics, version)
+    def resources(source: Path) -> mcf12.Resources:
         assets = {
             asset["id"]: asset["source"]
             for asset in manifest.get("assets", [])
             if isinstance(asset, dict) and {"id", "source"} <= set(asset)
         }
-        return mcf12.validate_lesson(
-            lesson_path, package_rubrics, mcf12.Resources(package_root, assets)
-        )
+        return mcf12.Resources(package_root, assets, source.relative_to(package_root).parts[:-1])
+
+    def check_lesson(lesson_path: Path) -> list[Diagnostic]:
+        if version != "1.2-rc.1":
+            return validate_lesson(lesson_path, package_rubrics, version)
+        return mcf12.validate_lesson(lesson_path, package_rubrics, resources(lesson_path))
 
     kind = manifest.get("kind", "course")
     if kind == "course":
@@ -934,7 +935,7 @@ def validate_package(package_root: Path) -> list[Diagnostic]:
             bank, bank_diagnostics = load_yaml(bank_path, loader)
             diagnostics += bank_diagnostics
             if isinstance(bank, dict) and version == "1.2-rc.1":
-                diagnostics += mcf12.validate_bank(bank, bank_path)
+                diagnostics += mcf12.validate_bank(bank, bank_path, resources(bank_path))
             elif isinstance(bank, dict):
                 diagnostics += validate_schema(
                     bank,

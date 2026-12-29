@@ -94,7 +94,7 @@ def expression_cases() -> Iterator[Result]:
 def model_cases() -> Iterator[Result]:
     for case in load("model-cases.json")["cases"]:
         figure, faults = mcf12.check_figure(case["figure"], mcf12.Resources())
-        if figure is None:
+        if isinstance(figure, mcf12.Broken):
             yield "model", case["id"], f"invalid: {faults}"
             continue
         run = figure.run(case.get("parameters"))
@@ -112,7 +112,7 @@ def model_cases() -> Iterator[Result]:
 def mark_cases() -> Iterator[Result]:
     for case in load("mark-cases.yaml")["cases"]:
         figure, faults = mcf12.check_figure(case["figure"], mcf12.Resources())
-        if figure is None:
+        if isinstance(figure, mcf12.Broken):
             yield "mark", case["id"], f"invalid: {faults}"
             continue
         actual = mcf12.evaluate_mark(
@@ -131,7 +131,7 @@ def figure_cases() -> Iterator[Result]:
         yield "limit", case["id"], codes_problem(faults, {"expected": expected})
 
 
-def lesson_figures(document: dict[str, Any]) -> dict[str, mcf12.Figure | None]:
+def lesson_figures(document: dict[str, Any]) -> dict[str, mcf12.Figure | mcf12.Broken]:
     return {f["id"]: mcf12.check_figure(f, mcf12.Resources())[0] for f in document["figures"]}
 
 

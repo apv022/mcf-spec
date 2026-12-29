@@ -11,12 +11,15 @@ import json
 import math
 import re
 import unicodedata
+from fractions import Fraction
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import unquote
 from typing import Any, Callable
 
 import yaml
 from jsonschema import Draft202012Validator
+from markdown_it import MarkdownIt
 
 import check_conformance as base
 import mcf_expression as mx
@@ -63,9 +66,32 @@ for _tag, _pattern, _first in (
     ("merge", r"^<<$", ["<"]),
 ):
     Loader.add_implicit_resolver(f"tag:yaml.org,2002:{_tag}", re.compile(_pattern), _first)
-Loader.add_constructor(
-    "tag:yaml.org,2002:int", lambda loader, node: int(loader.construct_scalar(node), 10)
-)
+
+
+def _number(loader: Loader, node: yaml.Node) -> int | float:
+    text = loader.construct_scalar(node)
+    try:
+        value = float(text) if node.tag.endswith("float") else int(text, 10)
+        finite = math.isfinite(float(value))
+    except (ValueError, OverflowError):
+        finite = False
+    if not finite:
+        raise yaml.constructor.ConstructorError(None, None, f"{text[:20]!r} is no finite number", node.start_mark)
+    return value
+
+
+def _other_tag(loader: Loader, node: yaml.Node) -> Any:
+    raise yaml.constructor.ConstructorError(None, None, f"the tag {node.tag!r} is not allowed", node.start_mark)
+
+
+Loader.yaml_constructors = {
+    tag: build
+    for tag, build in Loader.yaml_constructors.items()
+    if tag and tag.rpartition(":")[2] in {"str", "bool", "null", "seq", "map"}
+}
+Loader.add_constructor("tag:yaml.org,2002:int", _number)
+Loader.add_constructor("tag:yaml.org,2002:float", _number)
+Loader.add_constructor(None, _other_tag)
 
 
 def load(text: str) -> Any:
@@ -126,7 +152,7 @@ def parse_csv(text: str, columns: list[str]) -> list[list[float | None]]:
                 raise ValueError(f"line {number}: {field!r} is not a number")
         rows.append(values)
     if not rows:
-        raise ValueError("the file has no data rows")
+        raise ValueError("the file has no line after the header")
     return rows
 
 
@@ -140,8 +166,11 @@ class Run:
 class Resources:
     """How a figure reaches files and assets of its package."""
 
-    def __init__(self, root: Path | None = None, assets: dict[str, str] | None = None) -> None:
+    def __init__(
+        self, root: Path | None = None, assets: dict[str, str] | None = None, folder: tuple[str, ...] = ()
+    ) -> None:
         self.root, self.assets = root, assets or {}
+        self.folder = folder  # of the file that contains the rich content
 
     def resolve(self, target: str) -> tuple[Path | None, list[Fault]]:
         if target.startswith("asset:"):
@@ -156,6 +185,66 @@ class Resources:
         if self.root is None or not (self.root / source).is_file():
             return None, [("MCF_FILE_MISSING", f"Missing {source!r}.")]
         return self.root / source, []
+
+    def check_rich(self, texts: Any) -> list[Fault]:
+        """Images, media, and links in rich content (Sections 5.2 and 12), from `self.folder`."""
+        faults: list[Fault] = []
+        for target in (target for text in leaves(texts) if isinstance(text, str) for target in rich_targets(text)):
+            if target.startswith("asset:"):
+                faults += self.resolve(target)[1]
+                continue
+            target = unquote(re.split(r"[?#]", target)[0])
+            if not target or re.match(r"[A-Za-z][A-Za-z0-9+.-]*:|//", target):
+                continue
+            inside: list[str] = []
+            for part in [*self.folder, *target.split("/")]:
+                if part == ".." and not inside:
+                    faults.append(("MCF_PATH_TRAVERSAL", f"{target!r} leaves the package."))
+                    break
+                if part == "..":
+                    inside.pop()
+                elif part not in {"", "."}:
+                    inside.append(part)
+            else:
+                faults += self.resolve("/".join(inside))[1]
+        return faults
+
+
+def rich_targets(text: str) -> list[str]:
+    """Targets of links and images; `@[video](x)` contains a link. Formulas and code are skipped."""
+    text = re.sub(r"(`+).*?\1|\$\$.*?\$\$|(?<!\\)\$\S(?:.*?\S)??(?<!\\)\$(?![0-9])",
+                  lambda m: m[0] if m[1] else "", text, flags=re.DOTALL)  # fmt: skip
+    if "]" not in text:
+        return []
+    inline = [child for token in MARKDOWN.parse(text) for child in token.children or []]
+    return [str(t.attrs.get("href") or t.attrs.get("src")) for t in inline if t.type in {"link_open", "image"}]
+
+
+def pick(value: Any, *keys: str) -> list[Any]:
+    """The values of some keys in one mapping or in each mapping of a list."""
+    items = value if isinstance(value, list) else [value]
+    return [item[key] for item in items if isinstance(item, dict) for key in keys if key in item]
+
+
+def rich_of_figure(data: dict[str, Any]) -> list[Any]:
+    fallback, model = data.get("fallback", {}), data.get("model", {})
+    texts = pick(data, "title", "caption") + pick(fallback, "text", "table")
+    texts += pick(data.get("parameters"), "label") 
+    texts += [pick(choices, "label") for choices in pick(data.get("parameters"), "choices")]
+    texts += pick(data.get("definitions"), "label") + pick(data.get("observations"), "label")
+    texts += pick(model.get("time"), "label") + pick(model.get("state"), "label")
+    for view in data["views"]:
+        texts += pick(view, "title") + pick(view.get("columns"), "label")
+        for key in ("marks", "nodes", "events", "components"):
+            texts += pick(view.get(key), "detail")
+    return texts
+
+
+def rich_of_question(question: dict[str, Any]) -> list[Any]:
+    texts = pick(question, "prompt", "hint", "explanation", "row_labels", "column_labels")
+    for key in ("options", "premises", "responses", "items", "checks", "feedback_cases", "columns", "tests"):
+        texts += pick(question.get(key), "text", "feedback", "label", "description")
+    return texts
 
 
 class Figure:
@@ -213,7 +302,7 @@ class Figure:
         assert self.model is not None
         time, states = self.model["time"], self.model["state"]
         h = float(time["step"])
-        steps = round(time["end"] / h)
+        steps = round_half_up(time["end"] / h)
         compiled = lambda source, scope, kind=NUMBER: mx.compile_expression(source, scope, kind)[1]  # noqa: E731
         initial = [compiled(s["initial"], self.initial_scope) for s in states]
         discrete = "next" in states[0]
@@ -275,7 +364,7 @@ class Figure:
         if run is not None:
             if cursor is None:
                 cursor = self.model["time"].get("cursor", 0)
-            index = min(round(cursor / self.model["time"]["step"]), len(run.points) - 1)
+            index = min(round_half_up(cursor / self.model["time"]["step"]), len(run.points) - 1)
             t, states = run.points[-1 if end else index] if run.points else (None, {})
             env["t"] = t
             env.update({name: states.get(name) for name in self.states})
@@ -299,6 +388,11 @@ class Figure:
             self.machine.limit_hit = True
             return []
         return [[(repeat["index"], float(i))] for i in range(int(first), int(last) + 1)]
+
+
+def round_half_up(value: float) -> int:
+    """`round` of Section 27.5; Python's own rounds halves to even."""
+    return int(mx.FUNCTIONS["round"][2](value))
 
 
 def real(value: float) -> float | None:
@@ -372,7 +466,14 @@ def leaves(value: Any) -> list[Any]:
     return [value]
 
 
-def check_figure(data: dict[str, Any], resources: Resources) -> tuple[Figure | None, list[Fault]]:
+class Broken:
+    """A figure with faults. `parameters` is None when its shape is wrong."""
+
+    def __init__(self, parameters: list[dict[str, Any]] | None = None) -> None:
+        self.parameters = None if parameters is None else {p["id"]: p for p in parameters}
+
+
+def check_figure(data: dict[str, Any], resources: Resources) -> tuple[Figure | Broken, list[Fault]]:
     """Validate one figure in the stages of Section 37.1."""
     # Stage 2: types.
     faults: list[Fault] = []
@@ -391,16 +492,18 @@ def check_figure(data: dict[str, Any], resources: Resources) -> tuple[Figure | N
                     ("MCF_FIGURE_VIEW_UNSUPPORTED", f"A {view['type']} has no mark {kind!r}.")
                 )
     if faults:
-        return None, faults
+        return Broken(), faults
     # Stage 3: shape.
     faults = figure_sizes(data)
+    damaged: set[tuple[Any, ...]] = set()  # parts that the schema refuses
     for error in schema_errors("figure", data):
         faults.append((figure_part(error.absolute_path), error.message))
-    if not faults:
-        faults = figure_shape(data)
+        damaged.add(tuple(error.absolute_path)[:2])
+    faults += figure_shape(data, damaged)
     if faults:
-        return None, faults
+        return Broken(), faults
     # Stage 4: identity and references.
+    broken = Broken(data.get("parameters", []))
     faults = figure_references(data)
     datasets: dict[str, Dataset] = {}
     for item in data.get("datasets", []):
@@ -428,16 +531,17 @@ def check_figure(data: dict[str, Any], resources: Resources) -> tuple[Figure | N
         images.append(data["fallback"]["image"])
     for image in images:
         faults += resources.resolve(image)[1]
+    faults += resources.check_rich(rich_of_figure(data))
     if faults:
-        return None, faults
+        return broken, faults
     # Stage 5: expressions.
     figure = Figure(data, datasets)
     faults = figure_expressions(figure)
     if faults:
-        return None, faults
+        return broken, faults
     # Stage 6: initial evaluation.
     faults = initial_evaluation(figure)
-    return (None if faults else figure), faults
+    return (broken if faults else figure), faults
 
 
 def figure_part(path: Any) -> str:
@@ -473,14 +577,29 @@ def figure_sizes(data: dict[str, Any]) -> list[Fault]:
         limit(view.get("columns"), "table_columns")
         for mark in items(view.get("marks")):
             limit(mark.get("points"), "points")
+        for axis in (view.get("x"), view.get("y")) if view.get("type") == "plot" else ():
+            axis = axis if isinstance(axis, dict) else {}
+            limit(axis.get("ticks"), "axis_ticks")
+            spacing, low, high = (axis.get(k) for k in ("ticks", "minimum", "maximum"))
+            if all(map(is_number, (spacing, low, high))) and spacing > 0:
+                if (high - low) / spacing > LIMITS["axis_ticks"]:
+                    faults.append(("MCF_FIGURE_LIMIT_EXCEEDED", "Too many ticks."))
     if isinstance(data.get("model"), dict):
         limit(data["model"].get("state"), "states")
     return faults
 
 
-def figure_shape(data: dict[str, Any]) -> list[Fault]:
-    """Rules of Sections 28 to 30 that compare fields with each other."""
+def figure_shape(data: dict[str, Any], damaged: set[tuple[Any, ...]]) -> list[Fault]:
+    """Rules of Sections 28 to 30 that compare fields, for the parts that the schema accepts."""
     faults: list[Fault] = []
+
+    def sound(key: str) -> list[dict[str, Any]]:
+        items = data.get(key, []) if (key,) not in damaged else []
+        return [item for i, item in enumerate(items) if (key, i) not in damaged]
+
+    def names(key: str) -> list[Any]:
+        items = data.get(key) if isinstance(data.get(key), list) else []
+        return [item.get("id") for item in items if isinstance(item, dict)]
 
     def bad(message: str, code: str = "MCF_FIGURE_FIELDS_INVALID") -> None:
         faults.append((code, message))
@@ -489,15 +608,16 @@ def figure_shape(data: dict[str, Any]) -> list[Fault]:
         if not low < high:
             bad(f"{what}: the lower bound must be below the upper bound.")
 
-    parameters = {p["id"]: p for p in data.get("parameters", [])}
-    for parameter in data.get("parameters", []):
+    parameters = {p["id"]: p for p in sound("parameters")}
+    suspect = set(map(str, names("parameters"))) - set(parameters)
+    for parameter in sound("parameters"):
         message = parameter_fault(parameter)
         if message:
             bad(message)
     model = data.get("model")
-    if model:
+    if model and not any(path[0] == "model" for path in damaged if path):
         end, step = model["time"]["end"], model["time"]["step"]
-        steps = round(end / step) if end / step < 1e15 else 10**15
+        steps = round_half_up(end / step) if end / step < 1e15 else 10**15
         if steps > LIMITS["time_steps"]:
             bad("Too many time steps.", "MCF_FIGURE_LIMIT_EXCEEDED")
         elif steps < 1 or abs(steps * step - end) > 1e-9 * end:
@@ -506,14 +626,15 @@ def figure_shape(data: dict[str, Any]) -> list[Fault]:
             bad("cursor lies after end.", "MCF_MODEL_INVALID")
         if any(s["id"] == "t" for s in model["state"]):
             bad("The name t is the model time.", "MCF_MODEL_INVALID")
-        if any(x["id"] == "t" for k in ("parameters", "definitions") for x in data.get(k, [])):
+    if "model" in data:
+        if "t" in names("parameters") + names("definitions"):
             bad("The name t is the model time.")
-        if any(d["id"] == "t" for d in data.get("datasets", [])):
+        if "t" in names("datasets"):
             bad("The name t is the model time.", "MCF_DATASET_INVALID")
-    for dataset in data.get("datasets", []):
+    for dataset in sound("datasets"):
         if any(len(row) != len(dataset["columns"]) for row in dataset.get("rows", [])):
             bad("Every row needs one entry per column.", "MCF_DATASET_INVALID")
-    for view in data["views"]:
+    for view in sound("views"):
         kind = view["type"]
         if kind in {"plot", "space"}:
             for axis in ("x", "y", "z") if kind == "space" else ("x", "y"):
@@ -531,7 +652,7 @@ def figure_shape(data: dict[str, Any]) -> list[Fault]:
                     bad("from and to of a component must differ in exactly one coordinate.")
         log = kind == "plot" and any(view[a].get("scale") == "log" for a in ("x", "y"))
         for mark in view.get("marks", []):
-            if mark["type"] == "trajectory" and not model:
+            if mark["type"] == "trajectory" and "model" not in data:
                 bad("A trajectory needs a model.")
             if mark["type"] in {"contour", "vector_field"} and log:
                 bad(f"{mark['type']} needs linear axes.")
@@ -540,9 +661,11 @@ def figure_shape(data: dict[str, Any]) -> list[Fault]:
                 bad("Contour levels must increase.")
             for axis in mark.get("drag", []):
                 name = mark[axis].strip() if isinstance(mark[axis], str) else None
+                if name in suspect:
+                    continue
                 if name not in parameters or parameters[name].get("type", "number") != "number":
                     bad("A dragged coordinate must be the bare name of a number parameter.")
-    table = data.get("fallback", {}).get("table")
+    table = data["fallback"].get("table") if "fallback" in data and not any(path[:1] == ("fallback",) for path in damaged) else None
     if table and any(len(row) != len(table["columns"]) for row in table["rows"]):
         bad("Every fallback row needs one entry per column.")
     return faults
@@ -791,15 +914,20 @@ class InvalidResponse(Exception):
     """A response that cannot be evaluated; not a wrong answer."""
 
 
+def decimal(value: float) -> Fraction:
+    """The number that is written for a binary64 value: 0.1 is one tenth."""
+    return Fraction(repr(float(value)))
+
+
 def matches(value: float, expected: float, tolerance: Any) -> bool:
     """Section 32.3."""
     if not isinstance(tolerance, dict):
         tolerance = {"absolute": tolerance}
-    difference = abs(value - expected)
+    difference = abs(decimal(value) - decimal(expected))
     return (
-        value == expected
-        or ("absolute" in tolerance and difference <= tolerance["absolute"])
-        or ("relative" in tolerance and difference <= tolerance["relative"] * abs(expected))
+        difference == 0
+        or ("absolute" in tolerance and difference <= decimal(tolerance["absolute"]))
+        or ("relative" in tolerance and difference <= decimal(tolerance["relative"]) * abs(decimal(expected)))
     )
 
 
@@ -1079,16 +1207,20 @@ def grade(question: dict[str, Any], response: Any, figure: Figure | None) -> tup
 
 
 def check_question(
-    question: dict[str, Any], figures: dict[str, Figure | None] | None
+    question: dict[str, Any],
+    figures: dict[str, Figure | Broken] | None,
+    resources: Resources | None = None,
 ) -> list[Fault]:
     """Validate one question. `figures` is None in a question bank.
 
-    A figure with faults of its own is present with the value None.
+    A figure with faults of its own is present as `Broken`.
     """
     kind = question.get("type")
+    invalid = "MCF_QUESTION_FIELDS_INVALID"
+    if not isinstance(kind, str):
+        return [(invalid, "type must be a string.")]
     if kind not in QUESTION_TYPES:
         return [("MCF_QUESTION_TYPE_UNSUPPORTED", f"Unsupported question type {kind!r}.")]
-    invalid = "MCF_QUESTION_FIELDS_INVALID"
     faults: list[Fault] = []
     answer = question.get("answer")
     size = "MCF_FIGURE_LIMIT_EXCEEDED"
@@ -1099,9 +1231,15 @@ def check_question(
         widths = [len(row) for row in answer if isinstance(row, list)]
         if len(answer) > LIMITS["matrix_rows"] or max(widths, default=0) > LIMITS["matrix_columns"]:
             faults.append((size, "The matrix is too large."))
-    for key, limit in (("checks", "manipulative_checks"), ("columns", "observation_columns")):
+    for key, limit in (
+        ("checks", "manipulative_checks"), ("columns", "observation_columns"), ("feedback_cases", "feedback_cases"),
+    ):  # fmt: skip
         if isinstance(question.get(key), list) and len(question[key]) > LIMITS[limit]:
             faults.append((size, f"Too many {key}."))
+    name = question.get("id")
+    if isinstance(name, str) and not re.fullmatch(r"[a-z][a-z0-9._-]*", name):
+        faults.append(("MCF_ID_INVALID", f"{name!r} is no ID."))
+        question = question | {"id": "q"}
     faults += [(invalid, e.message) for e in schema_errors("question", question)]
     faults += [(d.code, d.message) for d in base.semantic_question(question, Path("question"))] if not faults else []
     if faults:
@@ -1129,17 +1267,23 @@ def check_question(
     if faults:
         return faults
     # References.
-    figure: Figure | None = None
+    faults = resources.check_rich(rich_of_question(question)) if resources else []
+    figure: Figure | Broken | None = None
     if "figure" in question:
         if figures is None or question["figure"] not in figures:
-            return [("MCF_FIGURE_REFERENCE_UNRESOLVED", f"No figure {question['figure']!r}.")]
-        figure = figures[question["figure"]]
-    if kind == "manipulative" and figure:
+            faults.append(("MCF_FIGURE_REFERENCE_UNRESOLVED", f"No figure {question['figure']!r}."))
+        else:
+            figure = figures[question["figure"]]
+    if kind == "manipulative" and figure and figure.parameters is not None:
         unknown = set(answer) - set(figure.parameters)
         if unknown:
-            return [("MCF_FIGURE_REFERENCE_UNRESOLVED", f"No parameters {sorted(unknown)}.")]
-        if not all(settable(figure.parameters[n], v) for n, v in answer.items()):
-            return [(invalid, "The answer has a value that the control cannot take.")]
+            faults.append(("MCF_FIGURE_REFERENCE_UNRESOLVED", f"No parameters {sorted(unknown)}."))
+        elif not all(settable(figure.parameters[n], v) for n, v in answer.items()):
+            faults.append((invalid, "The answer has a value that the control cannot take."))
+    if faults:
+        return faults
+    if isinstance(figure, Broken):
+        figure = None  # its expressions and what needs evaluation are not tested
     # Expressions.
     if kind == "expression":
         scope = Scope({v["id"]: (v["id"], NUMBER) for v in question.get("variables", [])})
@@ -1159,12 +1303,12 @@ def check_question(
     # Rules that need evaluation.
     if kind == "expression":
         needed = 8 if question.get("variables") else 1
-        if len(usable_points(question)) < needed:
+        if any(len(usable_points(question | {"answer": a})) < needed for a in [answer, *(c["answer"] for c in cases)]):
             return [(invalid, "The answer is undefined at too many test points.")]
     if kind == "matrix":
         entries = [matrix_entry(entry, False) for entry in leaves(answer)]
-        if None in entries:
-            return [(invalid, "An entry of the answer is undefined.")]
+        if None in entries + [matrix_entry(e, False) for c in cases for e in leaves(c["answer"])]:
+            return [(invalid, "An entry of an answer is undefined.")]
         tolerance = question.get("tolerance")
         if isinstance(tolerance, dict) and "absolute" not in tolerance and 0 in entries:
             return [(invalid, "A zero entry cannot use relative tolerance alone.")]
@@ -1187,54 +1331,51 @@ def check_question(
 MCF_FENCES = {"mcf-question", "mcf-question-ref", "mcf-figure", "mcf-steps"}
 
 
+MARKDOWN = MarkdownIt("commonmark")
+
+
 def scan_body(lines: list[str], start: int = 0) -> tuple[list[dict[str, Any]], int | None]:
     """Split a body into text and MCF fences up to the end marker (Section 10).
 
-    Returns the segments and the index of the end marker, or None if there is none.
+    CommonMark decides what is a fence. Returns the segments and the index of the end marker,
+    or None if there is none.
     """
+    end = start - 1
+    while True:
+        try:
+            end = lines.index(":::mcf-end", end + 1)
+        except ValueError:
+            return [], None
+        fences = [t for t in MARKDOWN.parse("\n".join(lines[start : end + 1])) if t.type == "fence"]
+        if not any(t.map[0] <= end - start < t.map[1] for t in fences):
+            break
+    body = lines[start:end]
     segments: list[dict[str, Any]] = []
-    text: list[str] = []
-    fence: dict[str, Any] | None = None
+    done = 0
 
-    def flush() -> None:
-        while text and not text[0].strip():
-            text.pop(0)
-        while text and not text[-1].strip():
-            text.pop()
-        if text:
-            segments.append({"info": None, "lines": list(text)})
-        text.clear()
+    def text(until: int) -> None:
+        part = body[done:until]
+        while part and not part[0].strip():
+            part.pop(0)
+        while part and not part[-1].strip():
+            part.pop()
+        if part:
+            segments.append({"info": None, "lines": part})
 
-    for index in range(start, len(lines)):
-        line = lines[index]
-        if fence is None:
-            if line == ":::mcf-end":
-                flush()
-                return segments, index
-            if line == ":::mcf-activity":
-                segments.append({"info": "nested"})
-            opening = re.match(r"^( {0,3})(`{3,}|~{3,})(.*)$", line)
-            if opening and not (opening[2][0] == "`" and "`" in opening[3]):
-                info = opening[3].strip()
-                own = opening[2][0] == "`" and info in MCF_FENCES
-                fence = {"info": info if own else None, "mark": opening[2], "lines": []}
-                fence["indent"] = len(opening[1])
-                if own:
-                    flush()
-            if fence is None or fence["info"] is None:
-                text.append(line)
-            continue
-        closing = re.match(r"^ {0,3}(`{3,}|~{3,})\s*$", line)
-        closes = closing and closing[1][0] == fence["mark"][0] and len(closing[1]) >= len(fence["mark"])
-        if fence["info"] is None:
-            text.append(line)
-        elif not closes:
-            fence["lines"].append(re.sub(f"^ {{0,{fence['indent']}}}", "", line))
-        else:
-            segments.append({"info": fence["info"], "lines": fence["lines"]})
-        if closes:
-            fence = None
-    return segments, None
+    for token in fences:
+        first, last = token.map
+        body[first:last] = [f"\0{line}" for line in body[first:last]]  # hides markers for the check below
+    if ":::mcf-activity" in body:
+        segments.append({"info": "nested"})
+    body = lines[start:end]
+    for token in fences:
+        if token.level == 0 and token.markup[0] == "`" and token.info.strip() in MCF_FENCES:
+            text(token.map[0])
+            done = token.map[1]
+            content = token.content.removesuffix("\n")
+            segments.append({"info": token.info.strip(), "lines": content.split("\n")})
+    text(len(body))
+    return segments, end
 
 
 def split_activities(lines: list[str]) -> list[dict[str, Any]]:
@@ -1272,7 +1413,12 @@ def blocks(segments: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return result
 
 
-def check_steps(data: Any, question_ids: list[str], figures: dict[str, Figure | None]) -> list[Fault]:
+def check_steps(
+    data: Any,
+    question_ids: list[str],
+    figures: dict[str, Figure | Broken],
+    resources: Resources | None = None,
+) -> list[Fault]:
     faults: list[Fault] = []
     steps = data.get("steps")
     if isinstance(steps, list) and len(steps) > LIMITS["steps"]:
@@ -1280,6 +1426,8 @@ def check_steps(data: Any, question_ids: list[str], figures: dict[str, Figure | 
     faults += [("MCF_STEPS_INVALID", e.message) for e in schema_errors("steps", data)]
     if faults:
         return faults
+    if resources:
+        faults += resources.check_rich(pick(data, "title", "introduction", "conclusion") + pick(steps, "title", "content", "hint"))
     ids = [step["id"] for step in steps]
     if len(ids) != len(set(ids)):
         faults.append(("MCF_ID_DUPLICATE", "A step ID occurs more than once."))
@@ -1288,14 +1436,14 @@ def check_steps(data: Any, question_ids: list[str], figures: dict[str, Figure | 
         if shown:
             if shown["id"] not in figures:
                 faults.append(("MCF_FIGURE_REFERENCE_UNRESOLVED", f"No figure {shown['id']!r}."))
-            elif figure := figures[shown["id"]]:
+            elif (figure := figures[shown["id"]]).parameters is not None:
                 for name, value in shown["set"].items():
                     if name not in figure.parameters:
                         faults.append(("MCF_FIGURE_REFERENCE_UNRESOLVED", f"No parameter {name!r}."))
                     elif not settable(figure.parameters[name], value, on_grid=False):
                         faults.append(("MCF_STEPS_INVALID", f"{name} cannot be {value!r}."))
         if "check" in step:
-            faults += check_question(step["check"], figures)
+            faults += check_question(step["check"], figures, resources)
             question_ids.append(step["check"].get("id"))
     return faults
 
@@ -1351,15 +1499,18 @@ def check_lesson(text: str, path: Path, package_rubrics: set[str], resources: Re
     if not activities and not faults:
         faults.append((front_code, "A lesson needs at least one activity."))
     # Decode the fences first: a question may refer to a figure anywhere in the lesson.
-    figures: dict[str, Figure | None] = {}
+    figures: dict[str, Figure | Broken] = {}
     decoded: list[tuple[dict[str, Any], list[tuple[str, Any]]]] = []
     block_ids: list[str] = []
+    nameless = False  # a figure whose ID cannot be read
     for header, segments in activities:
         items: list[tuple[str, Any]] = []
         for segment in segments:
             info = segment["info"]
             if info == "nested":
                 faults.append(("MCF_ACTIVITY_NESTED", "Activities cannot be nested."))
+            if info is None:
+                faults += resources.check_rich("\n".join(segment["lines"]))
             if info not in MCF_FENCES:
                 continue
             source = "\n".join(segment["lines"])
@@ -1375,6 +1526,7 @@ def check_lesson(text: str, path: Path, package_rubrics: set[str], resources: Re
                 value = str(exc)
             if not isinstance(value, dict):
                 faults.append((code, f"A {info} fence must contain one YAML mapping: {value}"))
+                nameless |= info == "mcf-figure"
                 continue
             items.append((info, value))
             if info in {"mcf-figure", "mcf-steps"}:
@@ -1383,7 +1535,10 @@ def check_lesson(text: str, path: Path, package_rubrics: set[str], resources: Re
             if info == "mcf-figure":
                 figure, found = check_figure(value, resources)
                 faults += found
-                figures[value.get("id")] = figure
+                if isinstance(value.get("id"), str):
+                    figures[value["id"]] = figure
+                else:
+                    nameless = True
         decoded.append((header, items))
     faults += duplicates(block_ids, "figure or steps block")
     if len(block_ids) > LIMITS["blocks_per_lesson"]:
@@ -1397,17 +1552,19 @@ def check_lesson(text: str, path: Path, package_rubrics: set[str], resources: Re
             if info == "mcf-question":
                 count += 1
                 question_ids.append(value.get("id"))
-                faults += check_question(value, figures) + extension_faults(value) + language_faults(value)
+                faults += check_question(value, figures, resources) + extension_faults(value) + language_faults(value)
                 if isinstance(value.get("rubric"), str) and value["rubric"] not in rubrics:
                     faults.append(("MCF_RUBRIC_REFERENCE_UNRESOLVED", f"No rubric {value['rubric']!r}."))
             elif info == "mcf-question-ref":
                 count += 1
                 faults += [("MCF_SCHEMA_INVALID", e.message) for e in schema_errors("question-ref", value)]
             elif info == "mcf-steps":
-                faults += check_steps(value, check_ids, figures)
+                faults += check_steps(value, check_ids, figures, resources)
         pool = header.get("question_pool_size")
         if isinstance(pool, int) and pool > count:
             faults.append(("MCF_QUESTION_POOL_INVALID", "The pool is larger than the activity."))
+    if nameless:  # A reference to it is no fault of its own.
+        faults = [f for f in faults if not f[1].startswith("No figure ")]
     faults += duplicates(question_ids + check_ids, "question")
     faults += duplicates([header.get("id") for header, _ in decoded], "activity")
     if isinstance(front.get("completion"), dict) and not any(c == front_code for c, _ in faults):
@@ -1444,6 +1601,8 @@ def extension_faults(value: dict[str, Any]) -> list[Fault]:
 
 
 def language_faults(value: Any) -> list[Fault]:
+    if isinstance(value, dict) and value.get("type") == "code":
+        value = {k: v for k, v in value.items() if k != "language"}  # a programming language
     return [(d.code, d.message) for d in base.check_languages(value, Path("source"))]
 
 
@@ -1462,7 +1621,7 @@ def check_header(header: dict[str, Any], rubrics: set[str]) -> list[Fault]:
     return faults
 
 
-def validate_bank(bank: dict[str, Any], path: Path) -> list[Any]:
+def validate_bank(bank: dict[str, Any], path: Path, resources: Resources) -> list[Any]:
     faults = [
         ("MCF_SCHEMA_INVALID", e.message)
         for e in schema_errors("question-bank", bank | {"questions": [0]} if bank.get("questions") else bank)
@@ -1470,7 +1629,7 @@ def validate_bank(bank: dict[str, Any], path: Path) -> list[Any]:
     ]
     questions = [q for q in bank.get("questions") or [] if isinstance(q, dict)]
     for question in questions:
-        faults += check_question(question, None)
+        faults += check_question(question, None, resources)
     faults += duplicates([q.get("id") for q in questions], "question")
     return [base.Diagnostic(code, path, message) for code, message in faults]
 
