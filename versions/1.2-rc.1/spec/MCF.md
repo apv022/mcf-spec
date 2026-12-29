@@ -6,7 +6,8 @@
 `1.2-rc.1` of the Modular Curriculum Format (MCF). It is published for implementation
 and review and may change incompatibly before 1.2. MCF 1.1 remains the current
 specification. Nobody can claim conformance to 1.2 yet; an implementation may say that
-it supports the candidate `1.2-rc.1`.
+it supports the candidate `1.2-rc.1`, and a class in its capability document (Section
+20) is a claim about this candidate only.
 
 MCF is an open, human-readable source format for portable educational content. It
 standardizes authored educational intent, not a learning platform, user interface,
@@ -15,6 +16,10 @@ learner record, or compiler output.
 The key words **MUST**, **MUST NOT**, **REQUIRED**, **SHALL**, **SHALL NOT**,
 **SHOULD**, **SHOULD NOT**, **RECOMMENDED**, **NOT RECOMMENDED**, **MAY**, and
 **OPTIONAL** in this document indicate requirement levels.
+
+Text of 2026-12-29, corrected after three independent implementations and a review
+(`docs/review-1.2.md`). Once a candidate has been released, any normative change to it
+takes a new version string.
 
 This text is complete: it contains all of MCF 1.1 and the additions. Sections 1 to 26
 keep their 1.1 numbers and contain the changes marked in the list below; Sections 27 to
@@ -68,10 +73,11 @@ string `mcf-figure` or `mcf-steps` is an ordinary code block. Diagnostics SHOULD
 current error-code catalog where an equivalent code exists.
 
 Every valid 1.1 package becomes a valid 1.2-rc.1 package with the same meaning when its
-version string is changed, with one exception: a body that already contains a code block
-with the info string `mcf-figure` or `mcf-steps`. That change is a deliberate writer
-operation; a writer MUST NOT silently change a package's declared version. Section 36
-defines the way back.
+version string is changed, with two exceptions: a body that already contains a code
+block with the info string `mcf-figure` or `mcf-steps`, and an unquoted YAML scalar that
+Section 4 no longer reads as a number or boolean, such as `0x1F`, `0o17`, or `True`.
+That change is a deliberate writer operation; a writer MUST NOT silently change a
+package's declared version. Section 36 defines the way back.
 
 A writer MAY preserve or emit MCF 1.0 or 1.1 only when explicitly requested.
 
@@ -175,11 +181,19 @@ JSON-compatible values:
 - source MUST be UTF-8 without a byte-order mark; and
 - readers MUST NOT execute or instantiate language-specific YAML objects.
 
+The tags `!!str`, `!!int`, `!!float`, `!!bool`, `!!null`, `!!seq`, and `!!map` are not
+custom; every other explicit tag is invalid. Nesting is bounded: a reader MUST accept
+collections nested 32 deep and MAY refuse deeper ones with `MCF_SECURITY_POLICY_REJECTED`.
+
+
 Plain (unquoted) scalars are read as follows, and as strings in every other case:
 `null`, `~`, and an empty value are null; `true` and `false` in lower case are booleans;
-`[-+]?[0-9]+` is an integer; and
-`[-+]?(\.[0-9]+|[0-9]+(\.[0-9]*)?)([eE][-+]?[0-9]+)?` is a number. So `1e-3` is a number, `010` is ten, and `yes`, `1:30`, `1_000`, and `2026-01-05`
-are strings. Writers SHOULD quote strings that could be mistaken for another type.
+`[-+]?[0-9]+` is an integer; and `[-+]?(\.[0-9]+|[0-9]+(\.[0-9]*)?)([eE][-+]?[0-9]+)?`
+is a number. So `1e-3` is a number, `010` is ten, and `yes`, `1:30`, `1_000`, and
+`2026-01-05` are strings. Numbers have the nearest binary64 value. A plain number too
+large for that, and the YAML spellings `.inf`, `-.inf`, `+.inf`, and `.nan` (also
+`.Inf`, `.INF`, `.NaN`, `.NAN`), are non-finite numbers and therefore invalid. Writers
+SHOULD quote strings that could be mistaken for another type.
 
 Unknown core fields are invalid unless they occur inside an `extensions` value. Schemas
 define where `null` is allowed; otherwise a field MUST be omitted rather than set to
@@ -499,9 +513,9 @@ Additional rules:
     backticks, opened on a line of the body itself with at most three spaces of
     indentation, whose info string, without surrounding whitespace, is exactly
     `mcf-question`, `mcf-question-ref`, `mcf-figure`, or `mcf-steps`. Text that looks
-    like such a fence inside another code fence, a list item, a block quote, or a
-    rich-content string is content. Other info strings starting with `mcf-` are reserved
-    and are ordinary code blocks in this version.
+    like such a fence inside another code fence, an HTML block (a comment, for example),
+    a list item, a block quote, or a rich-content string is content. Other info strings
+    starting with `mcf-` are reserved and are ordinary code blocks in this version.
 
 The YAML portions are interpreted using Section 4. Rich-content parsing begins only
 after structural containers and MCF fences have been identified.
@@ -586,6 +600,10 @@ Audio and video use:
 The media target is a relative path, declared asset reference, or registered provider
 reference. MCF registers only `youtube:VIDEO_ID`. Unknown provider schemes require an
 extension.
+
+The rules on paths and assets hold wherever rich content is allowed: a local target that
+is missing, unsafe, or an undeclared asset is an error also in a question, figure, or
+worked example.
 
 Raw HTML is untrusted rich content. A reader MAY sanitize or omit it and MUST NOT
 execute scripts merely because they occur in MCF source. Writers SHOULD prefer portable
@@ -903,9 +921,9 @@ equivalence: constant
 `id` is a name, unique in the list; `minimum < maximum`. With `integer: true` (default
 `false`) only integers are tested and both bounds MUST be integers. `answer` may use the
 variables, constants, and functions of Section 27, but no other names. The range SHOULD
-lie where the answer is defined; for `constant`, it MUST be chosen without a break in
-the answer's domain, because the constant could differ on each side. `constant` requires
-at least one variable.
+lie where the answer is defined. For `constant` it SHOULD not contain a break in the
+answer's domain: the constant could differ on each side, and a right answer would be
+judged wrong. `constant` requires at least one variable.
 
 ### 14.11 Matrix
 
@@ -1014,8 +1032,9 @@ feedback_cases:
 consulted, in order, only when the response is not `correct`. A case matches when the
 response would be correct if the case's `answer` and `tolerance` replaced the
 question's, everything else being equal; the first match supplies the feedback. A case
-never changes the score. A case whose `answer`, given as a response, would be correct is
-invalid.
+never changes the score. The `answer` of a case MUST be defined as the question's own must
+(Sections 14.11 and 32.4). A case whose `answer`, given as a response, would be correct is
+invalid. The rule against a zero with a relative tolerance alone does not apply to cases.
 
 ## 15. Feedback and scoring
 
@@ -1109,7 +1128,9 @@ expressions are not defined.
 
 The threshold of `passed` is the larger of `minimum_score` and the activity's
 `passing_score`, as far as they are defined, and 1 when neither is. A question has
-passed when its fraction (Section 32.2) reaches the threshold.
+passed when its fraction (Section 32.2) reaches the threshold, an activity when its
+score (Section 15) does. While a needed evaluation is pending, nothing has passed; the
+points of a pending question count as available.
 
 The format does not define event collection, learner identity, progress storage,
 unlocking, deadlines, overrides, or synchronization.
@@ -1255,10 +1276,16 @@ Readers and compilers:
   evaluator;
 - MUST insert label text, plain text, units, and names into output as text, never as
   markup;
+- MUST make a link active only for `http`, `https`, `mailto`, a target inside the
+  package, or a scheme that the reader itself provides;
+- MUST show a packaged SVG only in a way that runs no script and loads nothing from it
+  (as an image, for example), or sanitize it first;
+- MUST treat formulas as untrusted: TeX commands that load files, set HTML attributes, or
+  make links stay disabled, and macro expansion is bounded;
+- SHOULD, when it exports a table for spreadsheets, keep text that starts with `=`, `+`,
+  `-`, or `@` from being read as a formula;
 - MUST apply the limits of Section 35 before and during evaluation, and SHOULD keep long
-  evaluations from blocking the interface; and
-- MUST treat an SVG or CSV file named by a figure with the same caution as any other
-  package file.
+  evaluations from blocking the interface.
 
 An implementation MAY reject content according to a stricter security policy. It MUST
 distinguish a source-invalid diagnostic from a policy rejection.
@@ -1448,8 +1475,9 @@ function without calling it is invalid.
 
 Scoping is lexical. A local name (function argument, `sum`/`product` index, mark
 variable, repeat index, dataset column in a `data` mark) hides a figure-level name or an
-outer local name with the same spelling. The enclosing field defines the visible names;
-Section 28.4 lists them.
+outer local name with the same spelling, also a dataset: with an index `d`, `count(d)`
+is invalid. The column in `cell` is looked up in the dataset and hides nothing. The
+enclosing field defines the visible names; Section 28.4 lists them.
 
 ### 27.5 Functions
 
@@ -1517,11 +1545,13 @@ open parentheses. A node is a number, a name, a unary, binary, or comparison ope
 and the bare names in `count` and `cell` are not nodes.
 
 Evaluating a node costs one operation each time it is evaluated, including inside loops
-and called functions. One evaluation of one expression has a budget of 1,000,000
-operations; exceeding it gives undefined. Because implementations may simplify or cache,
-the budget is a floor for acceptance and a ceiling only in order of magnitude: an
-implementation MUST evaluate everything whose cost is within the budget and MUST stop
-before four times the budget.
+and called functions. A definition without arguments is evaluated once for given values
+of the parameters, `t`, and states, as an evaluation of its own; naming it costs one
+operation. One evaluation of one expression has a budget of 1,000,000 operations;
+exceeding it gives undefined. Because implementations may simplify or cache, the budget
+is a floor for acceptance and a ceiling only in order of magnitude: an implementation
+MUST evaluate everything whose cost is within the budget and MUST stop before four times
+the budget.
 
 ### 27.8 Expressions typed by learners
 
@@ -1615,7 +1645,7 @@ string containing an expression of type boolean. A *point* is a list of two nume
 expressions (three in a `space` view).
 
 A list or string that is present is not empty unless this document says otherwise.
-`description` MUST make sense to someone who cannot see the figure. Every figure SHOULD
+`description` is written for someone who cannot see the figure. Every figure SHOULD
 have a `fallback`; it appears in print, in readers without interactive support, and in
 1.1 output.
 
@@ -1640,8 +1670,10 @@ The *settable values* of a `number` parameter are its authored `value`,
 moves between settable values. A reader that accepts a typed or dragged number takes the
 nearest settable value (the lower of two equally near). An authored number counts as
 settable when it is within `1e-9 * (maximum - minimum)` of a settable value, so that
-decimal fractions work. Authors SHOULD compare a parameter with a tolerance, not with
-`==`, unless it is a choice or steps through integers.
+decimal fractions work; by the same tolerance, a multiple of `step` just below `maximum`
+is `maximum`. A program that restores a saved state or shows the figure of a worked
+example MAY set any value within the range. Authors SHOULD compare a parameter with a
+tolerance, not with `==`, unless it is a choice or steps through integers.
 
 A `choice` value is a number so that it can be used in expressions, for example
 `if(shape == 1, x^2, x^3)`.
@@ -1690,8 +1722,8 @@ fields separated by commas, no quoting (a `"` anywhere is an error). Spaces and 
 around a field are ignored. The first line is the header. Every name in `columns` MUST
 occur exactly once in the header; other columns are ignored and may contain anything.
 Every line has as many fields as the header; empty lines at the end are ignored. A field
-in a declared column is empty (missing) or an optional `+` or `-` followed by a `number`
-as in Section 27.2.
+in a declared column is empty (missing) or an optional `+` or `-` followed by a finite
+`number` as in Section 27.2. There is at least one line after the header.
 
 `columns` is required even with `source`, so that expressions can be checked without
 opening the file.
@@ -1710,7 +1742,9 @@ reference):
 | `unit` | plain text | none |
 
 A reader shows label, value, and unit. An undefined value is shown as the word or sign
-the reader uses for "undefined", never as `NaN`, `0`, or an empty space.
+the reader uses for "undefined", never as `NaN`, `0`, or an empty space. A reader SHOULD
+round what it shows to a few significant digits, so that `0.1 + 0.2` reads `0.3`;
+rounding never enters a calculation.
 
 ### 28.7 Fallback
 
@@ -1730,6 +1764,7 @@ fields are always package paths.
 Text drawn inside a view (`label` on an axis, tick, mark, edge, or component; `text` on
 a mark or flow node) is *label text*: plain Unicode text with subscripts and
 superscripts, because Markdown and TeX cannot be required inside every drawing surface.
+A character is a Unicode code point.
 
 ```ebnf
 labeltext = { script | escape | character } ;
@@ -1762,12 +1797,14 @@ distinguishable without colour.
 ### 29.1 `plot` and `diagram`
 
 A `plot` has `x` and `y` axes; a `diagram` has the same plane without axes, for
-geometry, free-body diagrams, and annotated illustrations.
+geometry, free-body diagrams, and annotated illustrations. Shapes are sets of points in
+the units of the axes: with unequal scales a `circle` looks like an ellipse, and on a
+`log` axis a `line` or `segment` is bent.
 
 | Field | View | Type | Default |
 |---|---|---|---|
 | `x`, `y` | `plot` | axis | required |
-| `aspect` | `plot` | `fill` or `equal` (one unit has the same length on both axes) | `fill` |
+| `aspect` | `plot` | `fill` or `equal` (one unit has the same length on both axes; no effect with a `log` axis) | `fill` |
 | `extent` | `diagram` | `{x: [min, max], y: [min, max]}`, numbers, `min < max`; always equal aspect | required |
 | `marks` | both | list of marks | required, at least one |
 
@@ -1795,10 +1832,10 @@ fields:
 | `fill` | boolean | `false` | closed shapes only: `polygon`, `circle`, `ellipse`, `rectangle` |
 
 `repeat` draws one copy for each integer value of the name `index` from `from` to `to`
-(numeric expressions, evaluated once, that MUST be integers, otherwise nothing is
-drawn). The index is visible in every expression of the mark except `from` and `to`. For
-each copy `when` is evaluated first; if it is false, nothing else is. A copy with an
-undefined coordinate is not drawn.
+(numeric expressions, evaluated once; if one is not an integer of magnitude at most
+2^53, nothing is drawn). The index is visible in every expression of the mark except
+`from` and `to`. For each copy `when` is evaluated first; if it is false, nothing else
+is. A copy with an undefined coordinate is not drawn.
 
 Mark types, with their own fields:
 
@@ -1944,7 +1981,8 @@ every state has `rate` (continuous model) or every state has `next` (discrete mo
 
 ### 30.1 Grid
 
-Let `h = step` and `N = round(end / step)`. `abs(N*step - end) <= 1e-9 * end` MUST hold
+Here and in Section 30.4, `round` is the function of Section 27.5. Let `h = step` and
+`N = round(end / step)`. `abs(N*step - end) <= 1e-9 * end` MUST hold
 and `N` MUST be at least 1. Grid time `n` is `t_n = n*h`, computed as that product, for
 `n = 0..N`.
 
@@ -1984,14 +2022,16 @@ and comparing is the usual check.
 ### 30.3 Work
 
 A run has at most 20,000 steps. Its budget is 10,000,000 operations, counted as in
-Section 27.7 over all rates, stop tests, and time-dependent definitions. A run that
+Section 27.7 over all rates, stop tests, and time-dependent definitions; each of these
+definitions counts once per stage in which it is used. A run that
 exceeds the budget is not shown; the reader shows the fallback and says why.
 
 ### 30.4 Time cursor
 
 The cursor is a point of the run. It starts at point `round(cursor / step)`, or at the
 last point if the run is shorter. When a parameter changes, the run is recomputed and
-the cursor keeps its number, again limited to the last point. In all fields other than
+the cursor keeps the number that was asked for, again limited to the last point: after a
+shorter run, a longer one returns to it. In all fields other than
 those of `model` and `trajectory`, `t`, states, and time-dependent definitions have
 their values at the cursor. If the run has no points, they are undefined.
 
@@ -2033,9 +2073,10 @@ values they accept: of the right type and within range or equal to a choice, not
 necessarily settable by stepping. A reader that supports the figure offers to show it
 with those values.
 
-Readers MUST let the learner reveal steps one at a time and MUST offer a control that
-shows all of them. No answer to a check may block the next step. Static readers and
-print show every step in full, with checks and their explanations.
+A reader that supports `steps` MUST let the learner reveal steps one at a time and MUST
+offer a control that shows all of them. No answer to a check may block the next step.
+Other readers and print show every step in full and at once, with the answers of checks
+and their explanations.
 
 ## 32. Responses and evaluation
 
@@ -2058,7 +2099,7 @@ components, it defines the JSON value of a response and the result of evaluating
 | `expression` | string (Section 27.8); one with only whitespace is unanswered |
 | `matrix` | list of rows of the authored shape; an entry is a number, a string containing a learner expression without variables, or `null`; all `null` is unanswered |
 | `manipulative` | object from parameter ID to number or boolean; missing parameters have their authored `value` |
-| `observation` | list of rows, each an object from column ID to number, string, or `null` |
+| `observation` | list of rows, each an object from column ID to number, string, or `null`; `[]` is unanswered |
 
 A value of another shape, an unknown or repeated ID, a repeated response in `matching`
 without `reuse_responses`, an expression that does not parse, or a parameter value
@@ -2069,11 +2110,11 @@ outside its range is an *invalid* response.
 | Field | Value |
 |---|---|
 | `status` | `correct`, `partial`, `incorrect`, `complete`, `incomplete`, `unanswered`, `invalid`, `pending`, or `ungraded` |
-| `fraction` | earned share from 0 to 1 for automatic evaluation, otherwise `null` |
+| `fraction` | 0 if unanswered; the earned share from 0 to 1 for automatic evaluation; otherwise `null` |
 | `feedback` | list of authored feedback strings, possibly empty |
 
-`unanswered` and `invalid` apply first and have `fraction` 0 and `null` respectively,
-with no feedback. Then the evaluation mode decides:
+`unanswered` and `invalid` apply first, in every evaluation mode, and have no feedback.
+Then the mode decides:
 
 - `automatic`: `fraction` as in Section 14; `correct` when it is 1, `incorrect` when it
   is 0, otherwise `partial`. Earned points are `fraction * points`;
@@ -2095,6 +2136,11 @@ A *tolerance* is a non-negative number (absolute) or a mapping with `absolute` a
 `relative`. A value `r` matches an expected value `a` when `abs(r - a) <= absolute` or
 `abs(r - a) <= relative * abs(a)`; a missing test does not succeed by itself, and exact
 equality always matches.
+
+These tests are exact in decimal: every number, computed ones too, stands for the
+shortest decimal that reads back as the same binary64 value (what ECMAScript writes for
+it), and the difference and product are not rounded. So 1.01 is within 1% of 1, although
+the binary64 difference is slightly more than 0.01.
 
 For `numeric` the default is exact equality, as in 1.1. For `expression` and `matrix`,
 whose answers are computed, the default is `{absolute: 1e-9, relative: 1e-6}`; an
@@ -2135,7 +2181,8 @@ questions in another way, for example for coefficients with `matrix`.
 ### 33.1 Feature function
 
 The features used by a lesson are a function of its source. Take all question objects
-(in fences, checks, and referenced banks) and all figures, and collect:
+(in fences, checks, and those referenced banks that are at hand) and all figures, and
+collect:
 
 - `question_types`: the `type` of every question; and
 - `features`: `figure` if there is a figure; `figure.T` for the type `T` of every view;
@@ -2152,17 +2199,19 @@ A reader that does not support a feature MUST NOT drop the block silently. It pr
 each block on its own:
 
 1. A figure whose features are all supported is shown interactively.
-2. Otherwise the reader shows the figure's `title`, `fallback` (image with the
-   description as its text alternative, then table, then text), `description`, and
-   `caption`, and reports `MCF_FEATURE_FALLBACK` with the figure ID. It MAY still show
-   those views that it supports.
-3. A steps block falls back to all its parts printed in order.
+2. Otherwise the reader shows the figure's `title`, fallback image (with the description
+   as its text alternative), `description`, fallback table, fallback text, and
+   `caption`, SHOULD keep this order, and reports `MCF_FEATURE_FALLBACK` with the figure
+   ID. It MAY still show those views that it supports.
+3. A steps block falls back to all its parts printed in order, and is reported likewise.
 4. A question of an unsupported type is shown with its prompt, the note that it cannot
    be answered here, and, where the reader shows explanations, its answer and
    explanation. Its status is `pending`, never `incorrect`, and `MCF_FEATURE_FALLBACK`
    is reported.
 5. A question that needs an unsupported figure (`manipulative`, or `observation` whose
    columns record from it) is treated as in rule 4.
+6. Unsupported `feedback_cases`, or a figure that cannot be shown beside another question,
+   need no report: the question keeps its meaning and its score.
 
 The same rules apply when scripting is off, when a limit stops an evaluation, and in
 print.
@@ -2187,9 +2236,11 @@ An interactive reader renders every view type and satisfies all of the following
 4. **Text alternative.** The description is available to assistive technology as the
    figure's description, and sighted learners can read it. Labels, node text, event
    text, and details are real text, not only drawn shapes.
-5. **Data alternative.** For every `plot` and for a model, the learner can open a table
-   of the plotted values at the current parameters. `flow`, `timeline`, and `circuit`
-   views have an equivalent list form.
+5. **Data alternative.** For every `plot` and for a model, the learner can open a table of
+   the plotted values at the current parameters; a selection of evenly spaced values is
+   enough for curves, runs, and fields. `flow`, `timeline`, and `circuit` views have an
+   equivalent list form. A `diagram` or `space` view relies on descriptions and details.
+   A static page that shows the fallback needs none of these.
 6. **Announcements.** After a parameter changes, the new value and the observations are
    announced politely once the change settles, never once per animation frame.
 7. **Not colour alone.** `series` differ also in dash, marker, pattern, or a direct
@@ -2205,8 +2256,9 @@ An interactive reader renders every view type and satisfies all of the following
     "undefined" readout; it does not hide the rest of the figure.
 11. **Print.** Print shows the fallback, or the views at their current state, with the
     description.
-12. **Narrow screens.** Figures fit the width of the screen without horizontal page
-    scrolling at 320 CSS pixels and with text enlarged to 200%.
+12. **Narrow screens.** At a width of 320 CSS pixels, and with text enlarged to 200%,
+    the page does not scroll sideways. A view that would become illegible may scroll
+    inside its own region, also with the keyboard.
 
 Learner changes to a figure are learner state: they are never written into the package.
 
@@ -2227,6 +2279,7 @@ implementation MAY enforce stricter limits only as a policy rejection
 | dataset columns / rows in all datasets of a figure together | 32 / 10,000 |
 | bytes in one CSV file | 4,194,304 |
 | views in a figure / marks in a view | 8 / 100 |
+| ticks on one axis: length of the list, or `(maximum - minimum) / ticks` | 100 |
 | copies made by one `repeat` | 500 |
 | mark copies in one view, all marks together | 2,000 |
 | points in a `polyline` or `polygon` | 200 |
@@ -2240,6 +2293,7 @@ implementation MAY enforce stricter limits only as a policy rejection
 | terms in one `sum` or `product` | 10,000 |
 | operations in one evaluation of an expression | 1,000,000 |
 | steps in a steps block | 50 |
+| `feedback_cases` in a question | 20 |
 | `variables` in an `expression` question | 8 |
 | rows / columns in a `matrix` answer | 20 / 20 |
 | checks in a `manipulative` / columns in an `observation` | 20 / 12 |
@@ -2250,6 +2304,11 @@ definition and observation at the initial cursor, and every `repeat`. At other p
 values they apply when the figure is used: a `sum`, `product`, or expression over its
 limit is undefined, a `repeat` over its limit draws nothing, and the reader tells the
 learner that a limit was reached.
+
+These limits do not bound the total. A validator that bounds its whole work reports a
+policy rejection. A reader MUST bound the work of drawing a figure once, which depends
+on how densely it samples; the bound SHOULD be at least 10,000,000 operations, as for a
+run, and reaching it is treated like any other limit.
 
 ## 36. Writing 1.1 from 1.2 (downlevel)
 
@@ -2262,19 +2321,26 @@ report. An implementation that offers it MUST do it as follows.
 
 `mcf` becomes `"1.1"`. IDs, order, metadata, assets, and all files are kept. Every
 lesson body and question bank is converted as below; Markdown and questions not
-mentioned are kept as they are. YAML may be written anew with the same decoded value.
-The report has one entry per changed object: file, object ID, object type, and what was
-lost. Because the content differs, a writer SHOULD ask for a new package `version`
-before publishing.
+mentioned are kept as they are. YAML may be written anew with the same decoded value,
+and MUST be where a reader of the YAML 1.2 core schema would decode it differently
+(`True`, `0x1F`). The report has one entry per changed object, in the order of the
+output: file, object ID, object type, and what was lost, in words for people. Extensions
+of figures and steps go with their block and are named there. Because the content
+differs, a writer SHOULD ask for a new package `version` before publishing.
 
-Conversions produce Markdown *paragraph blocks* joined by one blank line. Empty parts
-are omitted. "Rich" values are inserted as they are, without trailing whitespace. Plain
-text is inserted with each run of whitespace turned into one space and a backslash
-before each of `` \ ` * _ [ ] < > $ # | ~ & ``. Numbers are written as ECMAScript's
+Conversions produce Markdown *paragraph blocks* joined by one blank line, also from the
+text before and after them. Parts that are empty or only whitespace are omitted. Further
+lines of a list item are indented by two spaces. "Rich" values are inserted as they are,
+without trailing whitespace. Plain text (descriptions, units, short answers, `language`)
+is inserted with each run of whitespace turned into one space and a backslash before
+each of `` \ ` * _ [ ] < > $ # | ~ & ``. Numbers are written as ECMAScript's
 `Number.prototype.toString` writes them. The English words below are the defaults; a
-writer MAY use the package language. If an inserted line would be exactly a container
-marker of Section 10, its first `:` is written `&#58;`. A fence inside inserted rich
-content whose info string starts with `mcf-` gets the info string `text`.
+writer MAY use the package language. If an inserted line outside a code fence would be
+exactly a container marker of Section 10, its first `:` is written `&#58;`. A code fence
+that inserted rich content leaves open is closed. A code block that a 1.1 reader could
+take for a question, that is, one whose info string starts with `mcf-` and that is not
+an MCF fence of this version, gets the info string `text`, in inserted and in authored
+Markdown.
 
 ### 36.2 Figures
 
@@ -2321,8 +2387,9 @@ those changes is otherwise unchanged. The new types become:
 
 `id`, `prompt`, `hint`, `required`, `points` (for `code`), `learning_outcomes`, and
 `extensions` are kept. A code span or block uses enough backticks to contain its text; a
-code span whose text begins or ends with a backtick has a space added at each side. Test
-strings containing a line break are written with `\n`.
+code span whose text begins or ends with a backtick or a space has a space added at each
+side. In test strings a line break is written `\n`, and an empty string `(empty)`,
+without a code span.
 
 The learner checks these answers themselves. They are never graded automatically, so a
 1.1 reader cannot mark a right answer wrong.
@@ -2333,8 +2400,9 @@ If a converted `expression`, `matrix`, or `manipulative` question is the target 
 `passed` condition, the requirement becomes `answered` and `minimum_score` is removed.
 If an assessment or practice activity no longer has any question (referenced bank
 questions included) with points above 0 and automatic or manual evaluation, its
-`passing_score` is removed and `passed` conditions on it become `attempted`. These
-changes are in the report.
+`passing_score` is removed and `passed` conditions on it become `attempted`. A
+referenced question that is not at hand counts as having them. These changes are in the
+report.
 
 ## 37. Diagnostics added in 1.2
 
@@ -2357,35 +2425,48 @@ and adds:
 ### 37.1 One code for one fault
 
 Each fault has one code. A validator reports every independent fault it can find, but
-not the consequences of one it has already reported. For each figure or steps block it
-works in this order and stops at the end of a stage that found a fault in that block:
+not the consequences of one it has already reported (a reference to a figure whose own
+ID is missing, for example). For each figure or steps block it works in this order and
+stops at the end of a stage that found a fault in that block:
 
 1. *Size and syntax.* Fence size (`MCF_FIGURE_LIMIT_EXCEEDED`), then YAML
    (`MCF_FIGURE_YAML_INVALID`, `MCF_STEPS_INVALID`).
-2. *Types.* Unknown view and mark types (`MCF_FIGURE_VIEW_UNSUPPORTED`).
+2. *Types.* Unknown view and mark types (`MCF_FIGURE_VIEW_UNSUPPORTED`), the empty string
+   included. A type that is missing or no string is a fault of shape.
 3. *Shape.* Fields, as described by the schemas and the rules of Sections 28 to 31 that
    need no other object: `MCF_MODEL_INVALID` inside `model`, `MCF_DATASET_INVALID`
    inside `datasets`, `MCF_STEPS_INVALID` in a steps block, otherwise
-   `MCF_FIGURE_FIELDS_INVALID`. An invalid or reserved name is a shape fault of the
-   place where it is declared. Too many items is always `MCF_FIGURE_LIMIT_EXCEEDED`.
+   `MCF_FIGURE_FIELDS_INVALID`. The value of `model` or `datasets` itself counts
+   as inside. An invalid or reserved name is a shape fault of the place where it is
+   declared, and a `drag` coordinate that names no number parameter one of its mark. Rules
+   that compare fields are applied to every part (parameter, dataset, model, view, or
+   fallback) that the schema accepts, also when another part is refused. Too many items is
+   always `MCF_FIGURE_LIMIT_EXCEEDED`.
 4. *Identity and references.* Repeated IDs and names (`MCF_ID_DUPLICATE`), unsafe paths
    and missing files (`MCF_PATH_INVALID`, `MCF_PATH_TRAVERSAL`, `MCF_FILE_MISSING`,
    `MCF_ASSET_REFERENCE_UNRESOLVED`), CSV content (`MCF_DATASET_INVALID`), and
    `MCF_FIGURE_REFERENCE_UNRESOLVED`.
-5. *Expressions.* `MCF_EXPRESSION_INVALID`, or `MCF_FIGURE_LIMIT_EXCEEDED` for size. A
-   name inside an expression that does not exist is always `MCF_EXPRESSION_INVALID`,
-   also for datasets and columns in `count` and `cell`.
+5. *Expressions.* `MCF_EXPRESSION_INVALID`, or `MCF_FIGURE_LIMIT_EXCEEDED` for size. An
+   unknown name inside an expression is always `MCF_EXPRESSION_INVALID`, also for
+   datasets and columns in `count` and `cell`.
 6. *Initial evaluation.* `MCF_MODEL_INVALID` and `MCF_FIGURE_LIMIT_EXCEEDED` (Section
    35).
 
 A question follows the same order with its own codes: `MCF_QUESTION_YAML_INVALID`;
-`MCF_QUESTION_TYPE_UNSUPPORTED`; `MCF_QUESTION_FIELDS_INVALID`; identity and references
-(a missing figure or a parameter that the figure does not have is
-`MCF_FIGURE_REFERENCE_UNRESOLVED`); `MCF_EXPRESSION_INVALID`; and last the rules that
-need evaluation, which are `MCF_QUESTION_FIELDS_INVALID`: too few usable points, a
-feedback case that matches the answer, a manipulative `answer` that fails a check, and
-an initial state that already satisfies every check. The last two are not tested when
-the referenced figure has faults of its own.
+`MCF_QUESTION_TYPE_UNSUPPORTED`; shape, `MCF_QUESTION_FIELDS_INVALID`, or, as in 1.1,
+`MCF_ID_INVALID` for a question ID that is a string without the form of Section 5.1;
+identity and references (a missing figure or a parameter that the figure does not have
+is `MCF_FIGURE_REFERENCE_UNRESOLVED`); an `answer` value that a parameter cannot take
+(`MCF_QUESTION_FIELDS_INVALID`); `MCF_EXPRESSION_INVALID`; and last the rules that need
+evaluation, which are `MCF_QUESTION_FIELDS_INVALID`: too few usable points, an undefined
+entry of a matrix, a feedback case that matches the answer, a manipulative `answer` that
+fails a check, and an initial state that already satisfies every check. A zero with a
+relative tolerance alone is a fault of shape in `numeric`, and in `matrix` one that
+needs evaluation, also when the entry is a number.
+
+If the figure that a question or step uses has a fault of stages 1 to 3, nothing that
+needs the figure is tested. After a later fault, the names and values in `answer` and
+`set` still are, but not the expressions of the question and what needs evaluation.
 
 ## Appendix A. Normalized blocks (informative)
 
