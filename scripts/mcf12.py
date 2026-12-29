@@ -1725,7 +1725,7 @@ def escape(text: str) -> str:
 
 def code_span(text: str) -> str:
     ticks = "`" * (max((len(run) for run in re.findall("`+", text)), default=0) + 1)
-    pad = " " if text.startswith("`") or text.endswith("`") else ""
+    pad = " " if text[:1] in {"`", " "} or text[-1:] in {"`", " "} else ""
     return f"{ticks}{pad}{text}{pad}{ticks}"
 
 
@@ -1735,18 +1735,49 @@ def code_block(text: str, info: str = "") -> str:
     return f"{ticks}{info}\n{text.rstrip(chr(10))}\n{ticks}"
 
 
+def blank(text: str) -> bool:
+    return not NOT_BLANK_RE.search(text)
+
+
 def join(*parts: str | None) -> str:
-    return "\n\n".join(part.rstrip() for part in parts if part)
+    return "\n\n".join(part.rstrip() for part in parts if part and not blank(part))
 
 
 def bullets(items: list[str]) -> str:
-    return "\n".join(f"- {item}" for item in items)
+    return "\n".join("- " + item.rstrip().replace("\n", "\n  ") for item in items)
 
 
 def guard(text: str) -> str:
-    """Keep inserted rich content from becoming MCF structure."""
-    text = re.sub(r"^( {0,3}`{3,})\s*mcf-[^\n`]*$", r"\1text", text, flags=re.MULTILINE)
-    return re.sub(r"^:(::(?:mcf-activity|mcf-end)?)$", r"&#58;\1", text, flags=re.MULTILINE)
+    """Keep Markdown from becoming MCF structure in a 1.1 reader (Section 36.1).
+
+    Used for inserted rich content, whose code fences must also end.
+    """
+    lines = text.split("\n")
+    coded: set[int] = set()
+    closing = ""
+    for token in MARKDOWN.parse(text):
+        if token.type != "fence":
+            continue
+        first, last = token.map
+        coded.update(range(first, last))
+        if token.info.strip().startswith("mcf-") and not (
+            token.level == 0 and token.markup[0] == "`" and token.info.strip() in MCF_FENCES
+        ):
+            lines[first] = re.sub(r"([`~])\s*mcf-[^`~]*$", r"\1text", lines[first])
+        ended = last - first > 1 and re.fullmatch(rf"[\s>]*{re.escape(token.markup)}{token.markup[0]}*\s*", lines[last - 1])
+        if last == len(lines) and token.level == 0 and not ended:
+            closing = "\n" + token.markup
+    for number, line in enumerate(lines):
+        if number not in coded and line in {":::", ":::mcf-activity", ":::mcf-end"}:
+            lines[number] = "&#58;" + line[1:]
+    return "\n".join(lines) + closing
+
+
+def inserted(text: str | None) -> str | None:
+    """One rich value in a body: none of its fences is an MCF fence there."""
+    if text is None or blank(text):
+        return None
+    return guard(re.sub(r"^( {0,3}`{3,})\s*mcf-[^`\n]*$", r"\1text", text.rstrip(), flags=re.MULTILINE))
 
 
 def answer_text(question: dict[str, Any], figure: dict[str, Any] | None = None) -> str:
@@ -1772,7 +1803,7 @@ def answer_text(question: dict[str, Any], figure: dict[str, Any] | None = None) 
         return code_span("[" + "; ".join(", ".join(show(e) for e in row) for row in answer) + "]")
     order = [p["id"] for p in (figure or {}).get("parameters", [])]
     names = sorted(answer, key=lambda n: order.index(n) if n in order else len(order))
-    return ", ".join(f"{escape(name)} = {show(answer[name])}" for name in names)
+    return ", ".join(f"{name} = {show(answer[name])}" for name in names)
 
 
 def downlevel_figure(figure: dict[str, Any], prefix: str) -> str:
@@ -1789,33 +1820,37 @@ def downlevel_figure(figure: dict[str, Any], prefix: str) -> str:
         columns, rows = fallback["table"]["columns"], fallback["table"]["rows"]
         lines = [columns, ["---"] * len(columns), *rows]
         table = "\n".join("| " + " | ".join(cell(v) for v in line) + " |" for line in lines)
-    return guard(
-        join(
-            f"**{figure['title']}**" if "title" in figure else None,
-            f"![{description}]({image})" if image else description,
-            table,
-            fallback.get("text"),
-            figure.get("caption"),
-        )
+    return join(
+        heading(figure.get("title")),
+        f"![{description}]({image})" if image else description,
+        table,
+        inserted(fallback.get("text")),
+        inserted(figure.get("caption")),
     )
 
 
+def heading(title: str | None) -> str | None:
+    return None if title is None or blank(title) else f"**{title.rstrip()}**"
+
+
+def labelled(label: str, text: str | None) -> str | None:
+    return None if text is None or blank(text) else inserted(f"*{label}:* {text}")
+
+
 def downlevel_steps(data: dict[str, Any], figures: dict[str, Any]) -> str:
-    parts: list[str | None] = [f"**{data['title']}**", data.get("introduction")]
+    parts: list[str | None] = [heading(data["title"]), inserted(data.get("introduction"))]
     for number, step in enumerate(data["steps"], start=1):
-        title = f": {step['title']}" if "title" in step else ""
-        parts += [f"**Step {number}{title}**", step["content"]]
-        if "hint" in step:
-            parts.append(f"*Hint:* {step['hint']}")
+        title = f": {step['title']}" if not blank(step.get("title", "")) else ""
+        parts += [heading(f"Step {number}{title}"), inserted(step["content"]), labelled("Hint", step.get("hint"))]
         if check := step.get("check"):
             listed = [i["text"] for k in ("options", "premises", "responses", "items") for i in check.get(k, [])]
             parts += [
-                f"*Check:* {check['prompt']}",
-                bullets(listed),
-                f"*Answer:* {answer_text(check, figures.get(check.get('figure')))}",
-                check.get("explanation"),
+                labelled("Check", check["prompt"]),
+                inserted(bullets(listed)),
+                labelled("Answer", answer_text(check, figures.get(check.get("figure")))),
+                inserted(check.get("explanation")),
             ]
-    return guard(join(*parts, data.get("conclusion")))
+    return join(*parts, inserted(data.get("conclusion")))
 
 
 def downlevel_question(question: dict[str, Any], figures: dict[str, Any]) -> dict[str, Any]:
@@ -1832,21 +1867,23 @@ def downlevel_question(question: dict[str, Any], figures: dict[str, Any]) -> dic
         result["prompt"] = join(question["prompt"], "*Record:*", bullets(columns))
     elif kind == "code":
         result |= {"type": "essay", "evaluation": question.get("evaluation", "manual")}
-        result["points"] = question.get("points", 1)
+        del result["points"]
+        result |= {k: question[k] for k in ("points",) if k in question}
         tests = []
         for test in question.get("tests", []):
             shown = [test["description"]] if "description" in test else []
             for key in ("input", "expected"):
                 if key in test:
-                    shown.append(f"{key} {code_span(test[key].replace(chr(10), chr(92) + 'n'))}")
+                    text = test[key].replace("\n", "\\n")
+                    shown.append(f"{key} {code_span(text) if text else '(empty)'}")
             tests.append("; ".join(shown))
         result["prompt"] = join(
             question["prompt"],
             f"*Language:* {escape(question['language'])}",
-            code_block(question["starter"], "") if "starter" in question else None,
+            code_block(question["starter"], "") if not blank(question.get("starter", "")) else None,
             join("*Tests:*", bullets(tests)) if tests else None,
         )
-        if "solution" in question:
+        if not blank(question.get("solution", "")):
             explanation = join("**Solution:**", code_block(question["solution"]), explanation)
     else:
         figure = figures.get(question.get("figure"))
@@ -1866,6 +1903,11 @@ Dumper.add_implicit_resolver(
     re.compile(r"^(?:yes|no|on|off|true|false|y|n)$", re.IGNORECASE),
     list("yYnNoOtTfF"),
 )
+for _tag, _pattern in (
+    ("int", r"^(?:[-+]?[0-9]+|0o[0-7]+|0x[0-9a-fA-F]+)$"),
+    ("float", r"^[-+]?(?:\.[0-9]+|[0-9]+(?:\.[0-9]*)?)(?:[eE][-+]?[0-9]+)?$"),
+):
+    Dumper.add_implicit_resolver(f"tag:yaml.org,2002:{_tag}", re.compile(_pattern), list("-+.0123456789"))
 Dumper.add_representer(
     str,
     lambda dumper, text: dumper.represent_scalar(
@@ -1898,7 +1940,7 @@ def downlevel_lesson(text: str, prefix: str) -> tuple[str, list[dict[str, str]]]
         for segment, value in items:
             info = segment["info"]
             if info is None:
-                body.append("\n".join(segment["lines"]))
+                body.append(guard("\n".join(segment["lines"])))
             elif info == "mcf-figure":
                 body.append(downlevel_figure(value, prefix))
                 report.append({"object": value["id"], "type": "figure", "lost": "interaction"})
@@ -1907,15 +1949,14 @@ def downlevel_lesson(text: str, prefix: str) -> tuple[str, list[dict[str, str]]]
                 report.append({"object": value["id"], "type": "steps", "lost": "step-by-step display"})
             elif info == "mcf-question-ref":
                 before, after = before + 1, after + 1
-                body.append(code_block("\n".join(segment["lines"]), info))
+                body.append(code_block(dump(value), info))
             else:
                 new = downlevel_question(value, figures)
                 scored = lambda q: q.get("points", 1) > 0 and evaluation_mode(q) in {"automatic", "manual"}  # noqa: E731
                 before, after = before + scored(value), after + scored(new)
-                if new == value:
-                    body.append(code_block("\n".join(segment["lines"]), info))
-                    continue
                 body.append(code_block(dump(new), info))
+                if new == value:
+                    continue
                 lost = "automatic evaluation" if value["type"] in OBJECTIVE else "structured response"
                 if new["type"] == value["type"]:
                     lost = "feedback_cases or figure link"

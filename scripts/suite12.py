@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import re
 import tempfile
 from collections.abc import Iterator
 from pathlib import Path
@@ -241,20 +242,38 @@ def capability_cases() -> Iterator[Result]:
         yield "capability", case["id"], None if ok else f"expected valid={case['valid']}"
 
 
-def normalized(root: Path) -> dict[str, Any]:
+class CoreLoader(mcf12.Loader):
+    """Plain scalars of the YAML 1.2 core schema, as a 1.1 reader may read them."""
+
+
+for _tag, _pattern in (
+    ("null", r"^(?:null|Null|NULL)$"),
+    ("bool", r"^(?:true|True|TRUE|false|False|FALSE)$"),
+    ("int", r"^(?:0o[0-7]+|0x[0-9a-fA-F]+)$"),
+):
+    CoreLoader.add_implicit_resolver(f"tag:yaml.org,2002:{_tag}", re.compile(_pattern), None)
+CoreLoader.add_constructor("tag:yaml.org,2002:int", lambda loader, node: int(node.value, 0 if node.value[1:2] in {"x", "o"} else 10))
+CoreLoader.add_constructor("tag:yaml.org,2002:bool", lambda loader, node: node.value.lower() == "true")
+
+
+def core_load(text: str) -> Any:
+    return yaml.load(text, Loader=CoreLoader)
+
+
+def normalized(root: Path, load: Any = mcf12.load) -> dict[str, Any]:
     """Files of a package in a form that ignores how YAML was written."""
     result: dict[str, Any] = {}
     for path in sorted(p for p in root.rglob("*") if p.is_file()):
         name = path.relative_to(root).as_posix()
         if path.suffix in {".yaml", ".yml"}:
-            result[name] = mcf12.load(path.read_text(encoding="utf-8"))
+            result[name] = load(path.read_text(encoding="utf-8"))
         elif path.suffix == ".mcf":
             front, lines, _ = mcf12.split_lesson(path.read_text(encoding="utf-8"))
             activities = [
                 (
                     activity["header"],
                     [
-                        mcf12.load("\n".join(s["lines"])) if s["info"] else "\n".join(s["lines"])
+                        load("\n".join(s["lines"])) if s["info"] else "\n".join(s["lines"])
                         for s in activity["segments"]
                     ],
                 )
@@ -275,11 +294,14 @@ def package_cases(suite: dict[str, Any]) -> Iterator[Result]:
             target = Path(temporary) / "package"
             report = mcf12.downlevel_package(ROOT / case["input"], target)
             problem = codes_problem([(d.code, d.message) for d in base.validate_input(target)], {})
+            if not problem and normalized(target, core_load) != normalized(target):
+                problem = "a 1.1 reader would decode some YAML differently"
             if not problem and "expected" in case:
                 actual, wanted = normalized(target), normalized(ROOT / case["expected"])
                 different = [n for n in sorted({*actual, *wanted}) if actual.get(n) != wanted.get(n)]
                 problem = f"files differ: {different}" if different else None
-            if not problem and "report" in case and report != case["report"]:
+            named = [{k: v for k, v in entry.items() if k != "lost"} for entry in report]
+            if not problem and "report" in case and named != case["report"]:
                 problem = f"report is {report}"
         yield "downlevel", case["input"], problem
 
