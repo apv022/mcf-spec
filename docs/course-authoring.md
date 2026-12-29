@@ -189,6 +189,10 @@ fallback:
 - `manipulative`: "set the figure so that ...". Give each check a `feedback` that helps without giving away the answer.
 - `observation`: a table to record measurements. Ask a question about the pattern afterwards.
 - `code`: a programming task with tests as data. Readers are not required to run code.
+- Partial scoring of a `manipulative`: make sure that no check holds before the learner starts, or doing nothing earns points.
+- Do not write "above", "left", or "from the bottom up" about a `flow` or about views: the reader decides on the layout.
+- Do not repeat the `description` in `fallback.text`; readers without interaction show both. The description tells the idea, the fallback the content (a list, a table of values).
+- Units in formulas: `\mu\mathrm{F}` and `\mathrm{k}\Omega`, not the characters `µ` and `Ω`. In `unit` fields the characters are right.
 - `feedback_cases` on numeric, short-answer, expression, and matrix questions answer typical mistakes. Collect them from real ones.
 
 ### Worked examples

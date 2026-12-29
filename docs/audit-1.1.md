@@ -63,3 +63,13 @@ and `mcf-python` at the time of writing (read only).
 - Section 13: say that `MCF_QUESTION_YAML_INVALID` includes repeated keys.
 - Section 20: `conformance` may be empty for partial implementations (needs a schema change, so not purely editorial).
 - Section 23: mention that `info` is a severity without a code in the 1.1 catalog.
+
+## F. Found by the independent implementations of 1.2
+
+Notes only; 1.1 keeps its meaning.
+
+- Section 4: whether core tags (`!!str`) are "custom" is open. mcf-python 1.1.0 refuses them, the others do not. 1.2 allows them.
+- Section 14.4: the arithmetic of a tolerance is not stated. In binary64 `abs(1.01 - 1) <= 0.01` is false. 1.2 compares exactly in decimal. mcf-go and mcf-npm use that for 1.1 questions too, which the 1.1 text permits.
+- Section 10: a `~~~mcf-question` block, or one in a list or comment, may be a question for one 1.1 reader and text for another (C1). A writer of 1.1 should avoid both.
+- Section 17 and 15: whether an activity with a pending manual evaluation can be passed is open. In 1.2 it cannot.
+- Section 20 and 24: no canonical limit for the nesting of YAML is given, although Section 22 demands one. 1.2 names a depth that must be accepted.

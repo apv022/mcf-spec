@@ -47,6 +47,10 @@ check it.
 
 **One code per fault, limits as data.** Limits are not in the JSON schemas, because then one fault would have two codes. They are in `limits.yaml`.
 
+**Tolerances are exact in decimal.** A learner who types 1.01 for "1 within 1%" is right on paper, and binary64 says otherwise. Comparing the shortest decimals is a few lines in every language and gives the same result everywhere.
+
+**CommonMark decides what a fence is.** A line-based rule would be easier for implementers, but a question in an HTML comment would then be live. All three implementations had a Markdown parser at hand.
+
 **`mcf: "1.2-rc.1"`.** An exact string that a stable 1.2 will not accept, so that candidate packages cannot be misread later.
 
 ## Differences from the lead's design file

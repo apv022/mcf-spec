@@ -30,4 +30,6 @@ make site                                                   # needs requirements
 - `scripts/check_conformance.py`: 1.0/1.1 checker, package and archive walk, entry point.
 - `scripts/mcf_expression.py`: the 1.2 expression language. `scripts/mcf12.py`: figures, runs, questions, lessons, features, 1.1 output.
   `scripts/suite12.py`: runs `conformance/1.2/suite.yaml`.
+- `scripts/check_spec_1_2.py`: text, schemas, limits, codes, and reserved names agree; the largest limit cases.
+- `docs/review-1.2.md`: review of the candidate, with what stands between it and a stable release.
 - `conformance/1.2/README.md`: what each case file tests.

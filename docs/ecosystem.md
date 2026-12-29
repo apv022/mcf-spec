@@ -16,19 +16,24 @@ own language, interface, output format, storage model, and visual design.
  and static course reader  and static reader    reader, writer, and compiler
 ```
 
-`1.2-rc.1` is a release candidate; 1.1 stays current. Implementations may
-support the candidate experimentally and should say "supports 1.2-rc.1", not
-"conforms to 1.2".
+## Version compatibility
 
-## Implementation status
+State of 2026-12-29. "Reads" means validates, and for a reader also shows. Nobody claims conformance to the candidate.
 
-The MCF 1.1 specification and conformance materials are current in this
-repository. The implementations below must adopt the 1.1 schemas and suite
-before claiming 1.1 conformance.
+| Implementation | Branch, version | 1.0 | 1.1 | 1.2-rc.1 |
+|---|---|---|---|---|
+| mcf-go (Go library and compiler) | `build/compiler`, 0.3.0, unreleased | reads | reads and writes | reads, evaluates, writes 1.1 from it; pages draw figures with the runtime of mcf-npm |
+| mcf-npm (TypeScript) | `master`, 1.1.0; `mcf-1.2-candidate`, 1.2.0-rc.1, unreleased | reads | reads | only on the branch: reads, evaluates, interactive figures (its own runtime), writes 1.1 from it |
+| mcf-python | `master`, 1.1.0; `mcf-1.2-candidate`, 1.2.0rc1, unreleased | reads | reads | only on the branch: reads, evaluates, pages draw figures with the runtime of mcf-npm, writes 1.1 from it |
+| Theoria, hosted | `master`; uses mcf-npm 1.1.0 | no | reads | no; a 1.2 course must first be written as 1.1 |
+| Theoria for Sol | `feature/sol-app`; uses mcf-go 0.3.0 | reads | reads | its parser accepts it; the app itself has no code or test for figures and the new questions |
+
+The three branches were written against commit `5ff3dd5` of this repository. The text was corrected after that; until they follow,
+each differs in 10 to 14 of 686 results of the suite (`docs/review-1.2.md`).
 
 ### `mcf-npm`
 
-The TypeScript/Node reference implementation provides validation, compilation,
+The TypeScript/Node implementation provides validation, compilation,
 a programmatic API, and a generated offline static course reader.
 Its emitted HTML, CSS, JavaScript, progress model, and navigation are not
 requirements of the standard.
