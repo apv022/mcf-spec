@@ -85,7 +85,7 @@ csv:
   - {id: empty-lines-at-the-end, text: "t\n1\n\n \n", columns: [t], rows: [[1]]}
   - {id: missing-value-in-one-column, text: "t\n1\n\n2\n", columns: [t], rows: [[1], [null], [2]]}
   - {id: unused-column-twice, text: "t,note,note\n1,a,b\n", columns: [t], rows: [[1]]}
-  - {id: header-only, text: "t\n", columns: [t], invalid: true}
+  - {id: header-only, text: "t\n", columns: [t], rows: []}
   - {id: empty-file, text: "", columns: [t], invalid: true}
   - {id: quote, text: "t,x\n\"1\",2\n", columns: [t, x], invalid: true}
   - {id: quote-in-an-unused-column, text: "t,note\n1,\"a\"\n", columns: [t], invalid: true}

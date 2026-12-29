@@ -1723,7 +1723,7 @@ around a field are ignored. The first line is the header. Every name in `columns
 occur exactly once in the header; other columns are ignored and may contain anything.
 Every line has as many fields as the header; empty lines at the end are ignored. A field
 in a declared column is empty (missing) or an optional `+` or `-` followed by a finite
-`number` as in Section 27.2. There is at least one line after the header.
+`number` as in Section 27.2. A file with only a header has no rows.
 
 `columns` is required even with `source`, so that expressions can be checked without
 opening the file.

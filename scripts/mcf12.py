@@ -151,8 +151,6 @@ def parse_csv(text: str, columns: list[str]) -> list[list[float | None]]:
             else:
                 raise ValueError(f"line {number}: {field!r} is not a number")
         rows.append(values)
-    if not rows:
-        raise ValueError("the file has no line after the header")
     return rows
 
 
