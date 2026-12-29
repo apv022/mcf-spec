@@ -194,6 +194,12 @@ def text_cases() -> Iterator[Result]:
     for case in document["normalization"]:
         actual = mcf12.normalize_answer(case["text"], case["options"])
         yield same("normalization", case["id"], actual, case["expected"])
+    for case in document["csv"]:
+        try:
+            rows: Any = mcf12.parse_csv(case["text"], case["columns"])
+        except ValueError:
+            rows = "invalid"
+        yield same("csv", case["id"], rows, "invalid" if case.get("invalid") else case["rows"])
     for case in document["scalars"]:
         try:
             decoded = mcf12.load(case["text"])["v"]

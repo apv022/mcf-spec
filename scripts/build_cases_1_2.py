@@ -578,6 +578,9 @@ def limit_cases() -> dict[str, Any]:
     constants = lambda n: [{"id": f"c{i}", "expression": 1} for i in range(n)]  # noqa: E731
     slow = "sum(i, 1, 2000, sin(i))"
     table = {"columns": [{"label": "n", "expression": "n"}], "repeat": {"index": "n", "from": 1, "to": 500}}
+    ticks = lambda value: view(type="plot", x={"minimum": 0, "maximum": 50, "ticks": value}, y={"minimum": 0, "maximum": 1}, marks=[line])  # noqa: E731
+    heavy = [{"id": "d", "expression": "sum(i, 1, 9999, sin(i))"}]
+    called = [{"id": "d", "arguments": ["x"], "expression": "sum(i, 1, 9999, sin(i*x))"}]
     cases = [
         ("parameters-24", True, diagram(parameters=numbers(24))),
         ("parameters-25", False, diagram(parameters=numbers(25))),
@@ -605,6 +608,11 @@ def limit_cases() -> dict[str, Any]:
         ("states-25", False, diagram(model=model(1, 1, 25))),
         ("time-steps-20001", False, diagram(model=model(20001, 1))),
         ("run-operations", False, diagram(model=model(2000, slow))),
+        ("tick-spacing-100", True, ticks(0.5)),
+        ("tick-spacing-over-100", False, ticks(0.001)),
+        ("tick-list-101", False, ticks([{"value": i / 4, "label": "x"} for i in range(101)])),
+        ("naming-a-definition-costs-one", True, diagram(definitions=heavy, observations=[{"label": "a", "expression": "sum(i, 1, 1000, d)"}])),
+        ("calling-a-definition-costs-its-work", False, diagram(definitions=called, observations=[{"label": "a", "expression": "sum(i, 1, 1000, d(i))"}])),
         ("loop-terms-in-definition", False, diagram(definitions=[{"id": "a", "expression": "sum(i, 1, 10001, i)"}])),
         ("operations-in-definition", False, diagram(definitions=[{"id": "a", "expression": "sum(i, 1, 5000, sum(j, 1, 5000, i*j))"}])),
         ("exponential-definitions", False, diagram(definitions=[{"id": "f0", "arguments": ["x"], "expression": "x + 1"}] + [{"id": f"f{i}", "arguments": ["x"], "expression": f"f{i - 1}(x) + f{i - 1}(x)"} for i in range(1, 40)] + [{"id": "a", "expression": "f39(1)"}])),
