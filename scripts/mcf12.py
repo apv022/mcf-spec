@@ -227,7 +227,7 @@ def pick(value: Any, *keys: str) -> list[Any]:
 def rich_of_figure(data: dict[str, Any]) -> list[Any]:
     fallback, model = data.get("fallback", {}), data.get("model", {})
     texts = pick(data, "title", "caption") + pick(fallback, "text", "table")
-    texts += pick(data.get("parameters"), "label") 
+    texts += pick(data.get("parameters"), "label")
     texts += [pick(choices, "label") for choices in pick(data.get("parameters"), "choices")]
     texts += pick(data.get("definitions"), "label") + pick(data.get("observations"), "label")
     texts += pick(model.get("time"), "label") + pick(model.get("state"), "label")

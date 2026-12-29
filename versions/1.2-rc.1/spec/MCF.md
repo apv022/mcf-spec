@@ -2427,9 +2427,10 @@ and adds:
 ### 37.1 One code for one fault
 
 Each fault has one code. A validator reports every independent fault it can find, but
-not the consequences of one it has already reported (a reference to a figure whose own
-ID is missing, for example). For each figure or steps block it works in this order and
-stops at the end of a stage that found a fault in that block:
+not the consequences of one it has already reported (a reference to a figure, for
+example, while the ID of a figure in the lesson is missing or cannot be read). For each
+figure or steps block it works in this order and stops at the end of a stage that found
+a fault in that block:
 
 1. *Size and syntax.* Fence size (`MCF_FIGURE_LIMIT_EXCEEDED`), then YAML
    (`MCF_FIGURE_YAML_INVALID`, `MCF_STEPS_INVALID`).

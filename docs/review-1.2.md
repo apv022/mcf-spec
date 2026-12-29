@@ -61,15 +61,16 @@ A CSV file with only a header: all three accepted it and the checker did not. It
 All claims with numbers were recomputed. Corrected: the best throwing angle for strong drag (36°, not 35°, and the values are flat there); a sentence that suggested that plants take carbon from the soil; three questions that
 gave half the points without an action; "read from the bottom up" and "the lower half", which depend on a layout that is the reader's; the dates in the description of the timeline;
 a titration curve that ended before the axis; pH = p$K_a$ at the half-way point stated without its limit (it fails below about p$K_a$ 3, and the figure now shows it); a flat repetition of descriptions in fallbacks.
-Physics, chemistry, and mathematics are otherwise right, and the feedback answers real mistakes. Every view type, question type, and field group occurs in a lesson that needs it.
+Physics, chemistry, and mathematics are otherwise right, and the feedback answers real mistakes. Every view type and every new question type occurs in a lesson that needs it. `area` and `arc` were missing and now mark the exact area and the turn of an arrow;
+the marks `polyline` and `image` occur only in the cases, because no lesson needs them.
 
 ## Verdict
 
-The candidate is implementable: three teams wrote it from the text, and on 686 comparable results of the corrected suite each differs only in the 10 to 14 that this review changed or found.
+The candidate is implementable: three implementations were written from the text, and on 686 comparable results of the corrected suite each differs only in the 10 to 14 that this review changed or found.
 **Not ready for a stable 1.2.** What is missing, in this order:
 
 1. The three implementations follow the corrections (list: `changes-for-implementers.md`, handed over with this review) and pass all 791 cases, mcf-npm without the endless loop. Then the comparison with damaged packages is run again.
 2. The interactive reader class rests on one runtime, which mcf-go and mcf-python reuse. Section 34 has no second, independent implementation and no written test procedure. Either gets one, or the class stays marked as provisional.
-3. One course by an author who did not write the format, and one check of the figures with a screen reader by a person. Neither has happened.
+3. One course by an author who did not write the format, and one check of the figures with a screen reader by a person. Nothing in the repositories records either.
 4. Theoria opens a 1.2 course, hosted or for Sol. A format that no reader for learners opens should not be frozen.
 5. Release work: the version string `1.2`, the text in `spec/`, TeX and PDF, the website, and the decision whether Section 36 stays in the text.

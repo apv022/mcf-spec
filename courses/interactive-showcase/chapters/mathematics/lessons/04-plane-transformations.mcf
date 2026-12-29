@@ -83,6 +83,7 @@ views:
     marks:
       - {type: parametric, x: "2*cos(s) + sin(s)", y: "cos(s) + 2*sin(s)", variable: s, domain: [0, "pi"], emphasis: muted, label: "all images"}
       - {type: line, through: [0, 0], slope: "tan(angle*pi/180)", line: dotted, emphasis: muted}
+      - {type: arc, center: [0, 0], radius: 0.6, start: "angle*pi/180", end: "(angle + between)*pi/180", series: 3, label: turn, when: "abs(between) > 3"}
       - {type: arrow, from: [0, 0], to: ["vx", "vy"], series: 2, label: Au}
       - {type: arrow, from: [0, 0], to: ["ux", "uy"], series: 1, emphasis: strong, label: u}
 observations: [between, factor]
