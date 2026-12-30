@@ -22,11 +22,11 @@ State of 2026-12-30. "Reads" means validates, and for a reader also shows. Nobod
 
 | Implementation | Branch, version | 1.0 | 1.1 | 1.2-rc.1 |
 |---|---|---|---|---|
-| mcf-go (Go library and compiler) | `build/compiler`, 0.3.0, unreleased | reads | reads and writes | reads, evaluates, writes 1.1 from it; pages draw figures with the runtime of mcf-npm |
+| mcf-go (Go library and compiler) | `master`, 0.3.1; `build/compiler`, 0.3.2, follows this text; both unreleased | reads | reads and writes | reads, evaluates, writes 1.1 from it; pages draw figures with the runtime of mcf-npm |
 | mcf-npm (TypeScript) | `master`, 1.1.0; `mcf-1.2-candidate`, 1.2.0-rc.1, unreleased | reads | reads | only on the branch: reads, evaluates, interactive figures (its own runtime), writes 1.1 from it |
 | mcf-python | `master`, 1.1.0; `mcf-1.2-candidate`, 1.2.0rc1, unreleased | reads | reads | only on the branch: reads, evaluates, pages draw figures with the runtime of mcf-npm, writes 1.1 from it |
 | Theoria, hosted | live: `master`, uses mcf-npm 1.1.0; `feature/mcf-1.2`, uses mcf-npm 1.2.0-rc.1, not deployed | no | reads | only on the branch: reads and shows with interactive figures, writes in the Studio |
-| Theoria for Sol | `feature/mcf-1.2`; uses mcf-go 0.3.0 and the runtime of mcf-npm; not released | reads | reads | reads and shows with interactive figures |
+| Theoria for Sol | `feature/mcf-1.2`; uses mcf-go at `d30cea2` and the runtime of mcf-npm; not released | reads | reads | reads and shows with interactive figures |
 
 The branches of mcf-go, mcf-npm, and mcf-python follow commit `ce1e649` of this repository and pass every case of the suite that applies to them. Theoria's
 branch uses builds from just before that commit; they differ from it only in some codes for faulty lessons and in details of 1.1 output.
