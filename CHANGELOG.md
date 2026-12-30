@@ -18,6 +18,8 @@ MCF 1.1 stays the current version; its text, schemas, and suite are unchanged.
 - Corrected after three independent implementations and a review (`docs/review-1.2.md`):
   exact decimal tolerances, limits on ticks and feedback cases, security rules for SVG,
   TeX, links, and exports, one code per fault in more places, 90 more cases.
+- Settled eleven points on which the text was still open (independent faults of a
+  question, observations of definitions, details of the conversion to 1.1); 17 more cases.
 - Added a reference evaluator, the suite in `conformance/1.2`, fixtures, and the
   course `courses/interactive-showcase`.
 

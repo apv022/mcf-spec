@@ -183,8 +183,9 @@ JSON-compatible values:
 
 The tags `!!str`, `!!int`, `!!float`, `!!bool`, `!!null`, `!!seq`, and `!!map` are not
 custom; every other explicit tag is invalid. Nesting is bounded: a reader MUST accept
-collections nested 32 deep and MAY refuse deeper ones with `MCF_SECURITY_POLICY_REJECTED`.
-
+collections nested 32 deep, the outermost one of the document or fence included, and
+MAY refuse deeper ones with `MCF_SECURITY_POLICY_REJECTED`. Which deeper nesting it
+refuses is its own policy; authors SHOULD stay within 32.
 
 Plain (unquoted) scalars are read as follows, and as strings in every other case:
 `null`, `~`, and an empty value are null; `true` and `false` in lower case are booleans;
@@ -1732,9 +1733,9 @@ opening the file.
 ### 28.6 Observations
 
 An observation is a live readout. It is either a string naming a numeric parameter,
-state, argument-free definition, or `t`, whose label and unit it takes; or a mapping (a
-string naming anything else, such as a boolean or a function, is an unresolved
-reference):
+state, argument-free definition, or `t`, whose label and unit it takes; or a mapping. A
+string naming anything else, such as a boolean parameter, a definition whose value is a
+boolean, or a function, is an unresolved reference (Section 37.1, stage 4).
 
 | Field | Type | Default |
 |---|---|---|
@@ -2309,8 +2310,9 @@ learner that a limit was reached.
 
 These limits do not bound the total. A validator that bounds its whole work reports a
 policy rejection. A reader MUST bound the work of drawing a figure once, which depends
-on how densely it samples; the bound SHOULD be at least 10,000,000 operations, as for a
-run, and reaching it is treated like any other limit.
+on how densely it samples. The bound is for all views of the figure together, SHOULD be
+at least 10,000,000 operations, as for a run, and reaching it is treated like any other
+limit. What a reader counts as one operation of drawing is its own choice.
 
 ## 36. Writing 1.1 from 1.2 (downlevel)
 
@@ -2326,23 +2328,27 @@ lesson body and question bank is converted as below; Markdown and questions not
 mentioned are kept as they are. YAML may be written anew with the same decoded value,
 and MUST be where a reader of the YAML 1.2 core schema would decode it differently
 (`True`, `0x1F`). The report has one entry per changed object, in the order of the
-output: file, object ID, object type, and what was lost, in words for people. Extensions
-of figures and steps go with their block and are named there. Because the content
-differs, a writer SHOULD ask for a new package `version` before publishing.
+output (lessons as the package declares them): file, object ID, object type, and what
+was lost, in words for people. Extensions of figures and steps go with their block and
+are named there. Because the content differs, a writer SHOULD ask for a new package
+`version` before publishing.
 
 Conversions produce Markdown *paragraph blocks* joined by one blank line, also from the
 text before and after them. Parts that are empty or only whitespace are omitted. Further
 lines of a list item are indented by two spaces. "Rich" values are inserted as they are,
 without trailing whitespace. Plain text (descriptions, units, short answers, `language`)
-is inserted with each run of whitespace turned into one space and a backslash before
-each of `` \ ` * _ [ ] < > $ # | ~ & ``. Numbers are written as ECMAScript's
+is inserted without whitespace at its start and end, with each other run of whitespace
+turned into one space, and with a backslash before each of
+`` \ ` * _ [ ] < > $ # | ~ & ``. Numbers are written as ECMAScript's
 `Number.prototype.toString` writes them. The English words below are the defaults; a
 writer MAY use the package language. If an inserted line outside a code fence would be
 exactly a container marker of Section 10, its first `:` is written `&#58;`. A code fence
-that inserted rich content leaves open is closed. A code block that a 1.1 reader could
-take for a question, that is, one whose info string starts with `mcf-` and that is not
-an MCF fence of this version, gets the info string `text`, in inserted and in authored
-Markdown.
+that inserted rich content leaves open is closed. The same two rules hold for the
+`prompt` of a question when blocks are added after it (Section 36.4). A code block that
+a 1.1 reader could take for a question, that is, one whose info string starts with
+`mcf-` and that is not an MCF fence of this version, gets the info string `text`, in
+inserted and in authored Markdown and in such a prompt. CommonMark decides what a code
+block is: text in an HTML block or comment that only looks like one is kept.
 
 ### 36.2 Figures
 
@@ -2388,7 +2394,8 @@ those changes is otherwise unchanged. The new types become:
 | `code` | `essay` with the same `evaluation`, default `manual`. The prompt is followed by `*Language:* language`, the `starter` in a fenced code block, and `*Tests:*` with a bullet per test: description, then `` input `…` `` if present and `` expected `…` ``, joined by `; `. `explanation` is `**Solution:**`, the `solution` in a fenced code block, and the original explanation |
 
 `id`, `prompt`, `hint`, `required`, `points` (for `code`), `learning_outcomes`, and
-`extensions` are kept. A code span or block uses enough backticks to contain its text; a
+`extensions` are kept. A code span uses one backtick more than the longest run of
+backticks in its text, and a code block at least three and one more than that run; a
 code span whose text begins or ends with a backtick or a space has a space added at each
 side. In test strings a line break is written `\n`, and an empty string `(empty)`,
 without a code span.
@@ -2428,7 +2435,9 @@ and adds:
 
 Each fault has one code. A validator reports every independent fault it can find, but
 not the consequences of one it has already reported (a reference to a figure, for
-example, while the ID of a figure in the lesson is missing or cannot be read). For each
+example, while the ID of a figure in the lesson is missing or cannot be read; or an
+observation that names a definition without arguments, while any name of the figure is
+repeated). For each
 figure or steps block it works in this order and stops at the end of a stage that found
 a fault in that block:
 
@@ -2442,20 +2451,22 @@ a fault in that block:
    `MCF_FIGURE_FIELDS_INVALID`. The value of `model` or `datasets` itself counts
    as inside. An invalid or reserved name is a shape fault of the place where it is
    declared, and a `drag` coordinate that names no number parameter one of its mark. Rules
-   that compare fields are applied to every part (parameter, dataset, model, view, or
-   fallback) that the schema accepts, also when another part is refused. Too many items is
-   always `MCF_FIGURE_LIMIT_EXCEEDED`.
+   that compare fields are applied to every part (parameter, dataset, `time` of the
+   model, view, or fallback) that the schema accepts, also when another part is refused.
+   Too many items is always `MCF_FIGURE_LIMIT_EXCEEDED`.
 4. *Identity and references.* Repeated IDs and names (`MCF_ID_DUPLICATE`), unsafe paths
    and missing files (`MCF_PATH_INVALID`, `MCF_PATH_TRAVERSAL`, `MCF_FILE_MISSING`,
    `MCF_ASSET_REFERENCE_UNRESOLVED`), CSV content (`MCF_DATASET_INVALID`), and
-   `MCF_FIGURE_REFERENCE_UNRESOLVED`.
+   `MCF_FIGURE_REFERENCE_UNRESOLVED`. Whether an observation names a boolean definition
+   belongs here, unless the expression of that definition is itself at fault.
 5. *Expressions.* `MCF_EXPRESSION_INVALID`, or `MCF_FIGURE_LIMIT_EXCEEDED` for size. An
    unknown name inside an expression is always `MCF_EXPRESSION_INVALID`, also for
    datasets and columns in `count` and `cell`.
 6. *Initial evaluation.* `MCF_MODEL_INVALID` and `MCF_FIGURE_LIMIT_EXCEEDED` (Section
    35).
 
-A question follows the same order with its own codes: `MCF_QUESTION_YAML_INVALID`;
+A question follows the same order with its own codes. Each of these is one stage:
+`MCF_QUESTION_YAML_INVALID`;
 `MCF_QUESTION_TYPE_UNSUPPORTED`; shape, `MCF_QUESTION_FIELDS_INVALID`, or, as in 1.1,
 `MCF_ID_INVALID` for a question ID that is a string without the form of Section 5.1;
 identity and references (a missing figure or a parameter that the figure does not have
@@ -2466,6 +2477,12 @@ entry of a matrix, a feedback case that matches the answer, a manipulative `answ
 fails a check, and an initial state that already satisfies every check. A zero with a
 relative tolerance alone is a fault of shape in `numeric`, and in `matrix` one that
 needs evaluation, also when the entry is a number.
+
+`MCF_ID_INVALID` is only for the ID of the question itself. Another ID inside it (of an
+option, premise, response, item, variable, or column) and a `figure` without the form
+of an ID are faults of fields. The rules that compare fields are applied when the schema
+accepts everything except the question's ID and the length of a list, so a wrong ID, a
+list that is too long, and a ragged matrix are three faults, and all are reported.
 
 If the figure that a question or step uses has a fault of stages 1 to 3, nothing that
 needs the figure is tested. After a later fault, the names and values in `answer` and

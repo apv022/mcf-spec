@@ -503,6 +503,7 @@ def check_figure(data: dict[str, Any], resources: Resources) -> tuple[Figure | B
     # Stage 4: identity and references.
     broken = Broken(data.get("parameters", []))
     faults = figure_references(data)
+    repeated = any(code == "MCF_ID_DUPLICATE" for code, _ in faults)
     datasets: dict[str, Dataset] = {}
     for item in data.get("datasets", []):
         if "rows" in item:
@@ -530,6 +531,8 @@ def check_figure(data: dict[str, Any], resources: Resources) -> tuple[Figure | B
     for image in images:
         faults += resources.resolve(image)[1]
     faults += resources.check_rich(rich_of_figure(data))
+    if not repeated:
+        faults += boolean_observations(data, datasets)
     if faults:
         return broken, faults
     # Stage 5: expressions.
@@ -612,8 +615,8 @@ def figure_shape(data: dict[str, Any], damaged: set[tuple[Any, ...]]) -> list[Fa
         message = parameter_fault(parameter)
         if message:
             bad(message)
-    model = data.get("model")
-    if model and not any(path[0] == "model" for path in damaged if path):
+    model = data.get("model") if isinstance(data.get("model"), dict) else {}
+    if "time" in model and ("model", "time") not in damaged:
         end, step = model["time"]["end"], model["time"]["step"]
         steps = round_half_up(end / step) if end / step < 1e15 else 10**15
         if steps > LIMITS["time_steps"]:
@@ -622,8 +625,8 @@ def figure_shape(data: dict[str, Any], damaged: set[tuple[Any, ...]]) -> list[Fa
             bad("end must be a whole multiple of step.", "MCF_MODEL_INVALID")
         if model["time"].get("cursor", 0) > end:
             bad("cursor lies after end.", "MCF_MODEL_INVALID")
-        if any(s["id"] == "t" for s in model["state"]):
-            bad("The name t is the model time.", "MCF_MODEL_INVALID")
+    if "t" in pick(model.get("state"), "id"):
+        bad("The name t is the model time.", "MCF_MODEL_INVALID")
     if "model" in data:
         if "t" in names("parameters") + names("definitions"):
             bad("The name t is the model time.")
@@ -740,6 +743,22 @@ def figure_references(data: dict[str, Any]) -> list[Fault]:
     return faults
 
 
+def boolean_observations(data: dict[str, Any], datasets: dict[str, Dataset]) -> list[Fault]:
+    """Observations that name a boolean definition. Needs unique names (Section 28.6)."""
+    figure = Figure(data, datasets)
+    for item in data.get("definitions", []):
+        try:
+            figure.define(item)
+        except (ExpressionError, ExpressionLimit):
+            pass  # its own fault is reported with the expressions, its type is not known
+    return [
+        ("MCF_FIGURE_REFERENCE_UNRESOLVED", f"{item!r} is not a number.")
+        for item in data.get("observations", [])
+        if isinstance(item, str) and figure.scope.values.get(item, (item, NUMBER))[1] != NUMBER
+        and item not in {p["id"] for p in data.get("parameters", [])}
+    ]
+
+
 def attempt(faults: list[Fault], action: Callable[[], Any], where: str) -> None:
     try:
         action()
@@ -769,8 +788,6 @@ def figure_expressions(figure: Figure) -> list[Fault]:
     for item in data.get("observations", []):
         if isinstance(item, dict):
             check(item["expression"], figure.scope, NUMBER, "observation")
-        elif item in figure.scope.values and figure.scope.values[item][1] != NUMBER:
-            faults.append(("MCF_FIGURE_REFERENCE_UNRESOLVED", f"{item!r} is not a number."))
     for number, view in enumerate(data["views"], start=1):
         for item in [*view.get("marks", []), *view.get("components", []), view]:
             where = f"view {number}, {item['type']}"
@@ -1238,9 +1255,15 @@ def check_question(
     if isinstance(name, str) and not re.fullmatch(r"[a-z][a-z0-9._-]*", name):
         faults.append(("MCF_ID_INVALID", f"{name!r} is no ID."))
         question = question | {"id": "q"}
-    faults += [(invalid, e.message) for e in schema_errors("question", question)]
-    faults += [(d.code, d.message) for d in base.semantic_question(question, Path("question"))] if not faults else []
-    if faults:
+    errors = schema_errors("question", question)
+    faults += [(invalid, e.message) for e in errors]
+    # A wrong ID or a list that is too long does not hide the rules that compare fields.
+    # The rules of 1.1 stand here because some compare fields; those about identity come later.
+    identity: list[Fault] = []
+    if not errors:
+        for item in base.semantic_question(question, Path("question")):
+            (faults if item.code == invalid else identity).append((item.code, item.message))
+    if errors:
         return faults
     cases = question.get("feedback_cases", [])
     if kind == "expression":
@@ -1249,7 +1272,7 @@ def check_question(
                 faults.append((invalid, "minimum must be below maximum."))
         names = [v["id"] for v in question.get("variables", [])]
         if len(names) != len(set(names)):
-            faults.append(("MCF_ID_DUPLICATE", "A variable occurs more than once."))
+            identity.append(("MCF_ID_DUPLICATE", "A variable occurs more than once."))
     if kind == "matrix":
         width = len(answer[0])
         for candidate in [answer, *(case["answer"] for case in cases)]:
@@ -1261,11 +1284,11 @@ def check_question(
     if kind == "observation":
         ids = [column["id"] for column in question["columns"]]
         if len(ids) != len(set(ids)):
-            faults.append(("MCF_ID_DUPLICATE", "A column ID occurs more than once."))
+            identity.append(("MCF_ID_DUPLICATE", "A column ID occurs more than once."))
     if faults:
         return faults
-    # References.
-    faults = resources.check_rich(rich_of_question(question)) if resources else []
+    # Identity and references.
+    faults = identity + (resources.check_rich(rich_of_question(question)) if resources else [])
     figure: Figure | Broken | None = None
     if "figure" in question:
         if figures is None or question["figure"] not in figures:
@@ -1276,7 +1299,8 @@ def check_question(
         unknown = set(answer) - set(figure.parameters)
         if unknown:
             faults.append(("MCF_FIGURE_REFERENCE_UNRESOLVED", f"No parameters {sorted(unknown)}."))
-        elif not all(settable(figure.parameters[n], v) for n, v in answer.items()):
+        # The values are a stage of their own.
+        if not faults and not all(settable(figure.parameters[n], v) for n, v in answer.items()):
             faults.append((invalid, "The answer has a value that the control cannot take."))
     if faults:
         return faults
@@ -1745,10 +1769,10 @@ def bullets(items: list[str]) -> str:
     return "\n".join("- " + item.rstrip().replace("\n", "\n  ") for item in items)
 
 
-def guard(text: str) -> str:
+def guard(text: str, new: bool = False) -> str:
     """Keep Markdown from becoming MCF structure in a 1.1 reader (Section 36.1).
 
-    Used for inserted rich content, whose code fences must also end.
+    `new` text is inserted: its code fences must also end, and none of them is an MCF fence.
     """
     lines = text.split("\n")
     coded: set[int] = set()
@@ -1758,9 +1782,9 @@ def guard(text: str) -> str:
             continue
         first, last = token.map
         coded.update(range(first, last))
-        if token.info.strip().startswith("mcf-") and not (
+        if token.info.strip().startswith("mcf-") and (new or not (
             token.level == 0 and token.markup[0] == "`" and token.info.strip() in MCF_FENCES
-        ):
+        )):
             lines[first] = re.sub(r"([`~])\s*mcf-[^`~]*$", r"\1text", lines[first])
         ended = last - first > 1 and re.fullmatch(rf"[\s>]*{re.escape(token.markup)}{token.markup[0]}*\s*", lines[last - 1])
         if last == len(lines) and token.level == 0 and not ended:
@@ -1775,7 +1799,7 @@ def inserted(text: str | None) -> str | None:
     """One rich value in a body: none of its fences is an MCF fence there."""
     if text is None or blank(text):
         return None
-    return guard(re.sub(r"^( {0,3}`{3,})\s*mcf-[^`\n]*$", r"\1text", text.rstrip(), flags=re.MULTILINE))
+    return guard(text.rstrip(), new=True)
 
 
 def answer_text(question: dict[str, Any], figure: dict[str, Any] | None = None) -> str:
@@ -1862,7 +1886,7 @@ def downlevel_question(question: dict[str, Any], figures: dict[str, Any]) -> dic
     explanation = question.get("explanation")
     if kind == "observation":
         columns = [c["label"] + (f" ({escape(c['unit'])})" if "unit" in c else "") for c in question["columns"]]
-        result["prompt"] = join(question["prompt"], "*Record:*", bullets(columns))
+        result["prompt"] = join(inserted(question["prompt"]), "*Record:*", bullets(columns))
     elif kind == "code":
         result |= {"type": "essay", "evaluation": question.get("evaluation", "manual")}
         del result["points"]
@@ -1876,7 +1900,7 @@ def downlevel_question(question: dict[str, Any], figures: dict[str, Any]) -> dic
                     shown.append(f"{key} {code_span(text) if text else '(empty)'}")
             tests.append("; ".join(shown))
         result["prompt"] = join(
-            question["prompt"],
+            inserted(question["prompt"]),
             f"*Language:* {escape(question['language'])}",
             code_block(question["starter"], "") if not blank(question.get("starter", "")) else None,
             join("*Tests:*", bullets(tests)) if tests else None,
@@ -1985,9 +2009,21 @@ def downlevel_lesson(text: str, prefix: str) -> tuple[str, list[dict[str, str]]]
     return "---\n" + dump(front) + "---\n\n" + "\n".join(output), report
 
 
+def lessons_in_order(source: Path) -> list[Path]:
+    """The lesson files as the manifest and the chapters declare them."""
+    manifest = load((source / "manifest.yaml").read_text(encoding="utf-8"))
+    found = [source / name for name in manifest.get("lessons", [])]
+    for chapter in manifest.get("chapters", []):
+        folder = source / chapter["source"]
+        found += [folder / name for name in load((folder / "chapter.yaml").read_text(encoding="utf-8"))["lessons"]]
+    return found
+
+
 def downlevel_package(source: Path, target: Path) -> list[dict[str, str]]:
     report: list[dict[str, str]] = []
-    for path in sorted(p for p in source.rglob("*") if p.is_file()):
+    order = {path: number for number, path in enumerate(lessons_in_order(source))}
+    files = [p for p in source.rglob("*") if p.is_file()]
+    for path in sorted(files, key=lambda p: (order.get(p, len(order)), p)):
         name = path.relative_to(source)
         out = target / name
         out.parent.mkdir(parents=True, exist_ok=True)
