@@ -18,18 +18,18 @@ own language, interface, output format, storage model, and visual design.
 
 ## Version compatibility
 
-State of 2026-12-29. "Reads" means validates, and for a reader also shows. Nobody claims conformance to the candidate.
+State of 2026-12-30. "Reads" means validates, and for a reader also shows. Nobody claims conformance to the candidate.
 
 | Implementation | Branch, version | 1.0 | 1.1 | 1.2-rc.1 |
 |---|---|---|---|---|
 | mcf-go (Go library and compiler) | `build/compiler`, 0.3.0, unreleased | reads | reads and writes | reads, evaluates, writes 1.1 from it; pages draw figures with the runtime of mcf-npm |
 | mcf-npm (TypeScript) | `master`, 1.1.0; `mcf-1.2-candidate`, 1.2.0-rc.1, unreleased | reads | reads | only on the branch: reads, evaluates, interactive figures (its own runtime), writes 1.1 from it |
 | mcf-python | `master`, 1.1.0; `mcf-1.2-candidate`, 1.2.0rc1, unreleased | reads | reads | only on the branch: reads, evaluates, pages draw figures with the runtime of mcf-npm, writes 1.1 from it |
-| Theoria, hosted | `master`; uses mcf-npm 1.1.0 | no | reads | no; a 1.2 course must first be written as 1.1 |
-| Theoria for Sol | `feature/sol-app`; uses mcf-go 0.3.0 | reads | reads | its parser accepts it; the app itself has no code or test for figures and the new questions |
+| Theoria, hosted | live: `master`, uses mcf-npm 1.1.0; `feature/mcf-1.2`, uses mcf-npm 1.2.0-rc.1, not deployed | no | reads | only on the branch: reads and shows with interactive figures, writes in the Studio |
+| Theoria for Sol | `feature/mcf-1.2`; uses mcf-go 0.3.0 and the runtime of mcf-npm; not released | reads | reads | reads and shows with interactive figures |
 
-The three branches were written against commit `5ff3dd5` of this repository. The text was corrected after that; until they follow,
-each differs in 10 to 14 of 686 results of the suite (`docs/review-1.2.md`).
+The branches of mcf-go, mcf-npm, and mcf-python follow commit `ce1e649` of this repository and pass every case of the suite that applies to them. Theoria's
+branch uses builds from just before that commit; they differ from it only in some codes for faulty lessons and in details of 1.1 output.
 
 ### `mcf-npm`
 

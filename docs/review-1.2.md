@@ -3,7 +3,7 @@
 2026-12-29. The reviewer did not write the candidate. Basis: the text, schemas, cases, and showcase at `5ff3dd5`; the questions of three independent implementations
 (mcf-go, mcf-npm, mcf-python); about 110 probe lessons run through all three and the reference checker; and the suite, before and after. Not normative.
 
-Cases: 701 before, 791 after. Every row below says what was done; "case" names are in `conformance/1.2`.
+Cases: 701 before, 791 after (808 after the second round, below). Every row below says what was done; "case" names are in `conformance/1.2`.
 
 ## Findings of the review
 
@@ -64,13 +64,40 @@ a titration curve that ended before the axis; pH = p$K_a$ at the half-way point 
 Physics, chemistry, and mathematics are otherwise right, and the feedback answers real mistakes. Every view type and every new question type occurs in a lesson that needs it. `area` and `arc` were missing and now mark the exact area and the turn of an arrow;
 the marks `polyline` and `image` occur only in the cases, because no lesson needs them.
 
+## Second round (2026-12-30): eleven open points
+
+Found while the three implementations followed the corrected text. Every point has one reading now. "Case" names are in `conformance/1.2`; downlevel means the lesson `adjacent.mcf` of the fixture.
+
+| # | Point | Settled as | Tested by | Changed |
+|---|---|---|---|---|
+| 1 | Code for a wrong option, premise, or item ID, and a wrong `figure` | 37.1: fault of fields; `MCF_ID_INVALID` is for the question's own ID | 4 question cases | nothing |
+| 2 | Faults beside a wrong question ID or a list over its limit | 37.1: rules that compare fields still run; repeated IDs are a later stage | 4 question cases | checker |
+| 3 | `time` beside a refused state | 37.1: `time` is a part of its own, if the schema accepts it | 2 figure cases | checker, mcf-go |
+| 4 | Missing file, unknown name, and impossible value in `answer` | 37.1: files and names are one stage, values the next | 2 lesson cases | checker, mcf-go |
+| 5 | Observation of a boolean or repeated definition | 28.6, 37.1: unresolved reference of stage 4; not tested for definitions while a name is repeated or the definition is at fault | 5 figure cases | checker, mcf-go, mcf-npm |
+| 6 | Prompt that leaves a fence open before added blocks | 36.1: closed, and markers written `&#58;`, as in inserted content | downlevel | checker |
+| 7 | Text in an HTML comment that looks like a question fence | 36.1: kept, because CommonMark sees no code block there | downlevel | checker, mcf-go |
+| 8 | "Enough backticks" | 36.4: one more than the longest run | downlevel | nothing |
+| 9 | Spaces at the ends of plain text | 36.1: dropped | downlevel | mcf-go, mcf-npm |
+| 10 | YAML nested deeper than 32 | 4: the reader's own policy; 64 and 100 both conform | not testable as one result | nothing |
+| 11 | Bound of one drawing | 35: for all views of a figure together | not in the suite | nothing |
+
+The fixture also found a defect in mcf-python (an MCF fence without a blank line beside it lost its opening line in 1.1 output) and that the checker reported lessons by file name instead of package order. Both are fixed.
+
+One consequence of point 7: a 1.1 reader that works line by line (mcf-npm 1.1.0, mcf-go for 1.1 packages) shows a question that an author commented out, as it does in a package written as 1.1.
+
 ## Verdict
 
-The candidate is implementable: three implementations were written from the text, and on 686 comparable results of the corrected suite each differs only in the 10 to 14 that this review changed or found.
-**Not ready for a stable 1.2.** What is missing, in this order:
+2026-12-30, text and cases at `ce1e649`. **It stays a candidate. Not ready for a stable 1.2.**
 
-1. The three implementations follow the corrections (list: `changes-for-implementers.md`, handed over with this review) and pass all 791 cases, mcf-npm without the endless loop. Then the comparison with damaged packages is run again.
-2. The interactive reader class rests on one runtime, which mcf-go and mcf-python reuse. Section 34 has no second, independent implementation and no written test procedure. Either gets one, or the class stays marked as provisional.
-3. One course by an author who did not write the format, and one check of the figures with a screen reader by a person. Nothing in the repositories records either.
-4. Theoria opens a 1.2 course, hosted or for Sol. A format that no reader for learners opens should not be frozen.
-5. Release work: the version string `1.2`, the text in `spec/`, TeX and PDF, the website, and the decision whether Section 36 stays in the text.
+What holds: `make check` passes with 808 candidate cases. mcf-go, mcf-npm, and mcf-python were written from the text and give the expected result in all 704 results that can be compared
+through one interface. On 2 x 5,262 packages, most of them damaged at random, they agree on validity, features, error codes, 11,575 judged answers, and the converted 1.1 files. Of 24,000 random expressions, 4 differ, in badly conditioned
+values that Section 27.6 leaves open (`docs/COMPARISON.md` in mcf-go). A reader for learners opens 1.2 courses: Theoria, hosted and for Sol, on its branch `feature/mcf-1.2`, not deployed. It uses the same figure runtime.
+
+What is missing for a stable 1.2, all of it:
+
+1. **The interactive reader class rests on one runtime** (mcf-npm's, which mcf-go, mcf-python, and Theoria reuse). It needs a second, independent interactive reader, or a written test procedure for Sections 33 and 34 that somebody has carried out.
+2. **A check of the figures with a screen reader by a person.** None is recorded.
+3. **A course by an author who did not write the format.** All 1.2 courses so far come from the people who wrote it.
+4. **The owner's decision** to make it stable, including whether Section 36 stays in the text.
+5. **Release work:** the version string `1.2`, the text in `spec/`, TeX and PDF, and the website.

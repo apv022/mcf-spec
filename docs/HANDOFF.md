@@ -1,12 +1,12 @@
 # Handoff
 
-## State (2026-12-29)
+## State (2026-12-30)
 
 - MCF 1.1 is current and unchanged. Branch `mcf-1.2-candidate` holds the candidate `1.2-rc.1`: specification, schemas, cases, reference checker,
   fixtures, and `courses/interactive-showcase` (16 lessons).
-- The candidate has been reviewed and corrected against three independent implementations: `docs/review-1.2.md` has the findings, the answers to every
-  question, and the verdict (not yet stable). `make check` passes: 1.0, 1.1, 791 candidate cases, and the agreement of text, schemas, limits, and codes.
-- The implementations still follow the text before the review (`5ff3dd5`). Each differs in 10 to 14 of 686 comparable results.
+- The candidate was reviewed twice against three independent implementations: `docs/review-1.2.md` has the findings, the answer to every question, and the
+  verdict (it stays a candidate). `make check` passes: 1.0, 1.1, 808 candidate cases, and the agreement of text, schemas, limits, and codes.
+- mcf-go, mcf-npm, and mcf-python follow `ce1e649` on their branches (`docs/ecosystem.md`) and pass every case that applies to them. No question about the text is open.
 - The candidate is not on the website, has no TeX or PDF edition, and no implementation has claimed it.
 
 ## Decisions to know about
