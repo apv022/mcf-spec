@@ -29,7 +29,8 @@ State of 2026-12-30. "Reads" means validates, and for a reader also shows. Nobod
 | Theoria for Sol | `feature/mcf-1.2`; uses mcf-go at `d30cea2` and the runtime of mcf-npm; not released | reads | reads | reads and shows with interactive figures |
 
 The branches of mcf-go, mcf-npm, and mcf-python follow commit `ce1e649` of this repository and pass every case of the suite that applies to them. Theoria's
-branch uses builds from just before that commit; they differ from it only in some codes for faulty lessons and in details of 1.1 output.
+branch uses builds from just before that commit; they differ from it only in some codes for faulty lessons and in details of 1.1 output,
+and mcf-go at `d30cea2` also computes wrongly on ARM64 (0.1 * 0.1 is undefined there), which 0.3.1 of `master` and 0.3.2 correct.
 
 ### `mcf-npm`
 
